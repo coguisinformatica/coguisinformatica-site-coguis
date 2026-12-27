@@ -1,0 +1,99 @@
+import {
+    ClipboardList,
+    FileText,
+    Receipt,
+    Calculator
+} from "lucide-react";
+
+const ferramentas = [
+    {
+        id: 1,
+        titulo: "Gerador de Ordens de Serviço",
+        descricao: "Crie ordens de serviço profissionais para seus atendimentos.",
+        icone: ClipboardList
+    },
+    {
+        id: 2,
+        titulo: "Gerador de Laudos Técnicos",
+        descricao: "Documente diagnósticos, testes e soluções realizadas.",
+        icone: FileText
+    },
+    {
+        id: 3,
+        titulo: "Gerador de Orçamentos",
+        descricao: "Crie orçamentos personalizados para seus clientes.",
+        icone: Receipt
+    },
+    {
+        id: 4,
+        titulo: "Precificação de Serviços",
+        descricao: "Calcule custos, mão de obra e margem de lucro.",
+        icone: Calculator
+    }
+];
+
+export default function Ferramentas() {
+    return (
+        <section className="shell py-16 md:py-24">
+
+            <div className="mb-12 max-w-3xl">
+
+                <p className="mb-4 text-sm font-semibold uppercase tracking-widest text-violet-400">
+                    Ferramentas Coguis
+                </p>
+
+                <h1 className="mb-6 font-semibold">
+                    Ferramentas que facilitam
+                    <span className="text-[#b995f3]">
+                        {" "}sua rotina.
+                    </span>
+                </h1>
+
+                <p className="leading-relaxed text-[#a29daf]">
+                    Recursos gratuitos desenvolvidos para técnicos
+                    de informática e profissionais de tecnologia.
+                </p>
+
+            </div>
+
+            <ul className="grid grid-cols-1 gap-6 sm:grid-cols-2">
+
+                {ferramentas.map((ferramenta) => {
+
+                    const Icone = ferramenta.icone;
+
+                    return (
+                        <li
+                            key={ferramenta.id}
+                            className="rounded-xl border border-white/10
+                            bg-[#141219] p-6 transition-colors
+                            hover:border-violet-400/40"
+                        >
+
+                            <Icone
+                                size={32}
+                                className="mb-5 text-violet-400"
+                                aria-hidden="true"
+                            />
+
+                            <h2 className="mb-3 text-xl font-semibold tracking-normal">
+                                {ferramenta.titulo}
+                            </h2>
+
+                            <p className="leading-relaxed text-[#a29daf]">
+                                {ferramenta.descricao}
+                            </p>
+
+                        </li>
+                    );
+                })}
+
+            </ul>
+
+            <p className="mt-8 text-sm text-violet-400">
+                Nossas ferramentas estão em desenvolvimento.
+            </p>
+
+        </section>
+    );
+}

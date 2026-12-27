@@ -28,7 +28,7 @@ before(async () => {
         ready = true;
         break;
       }
-    } catch {}
+    } catch { }
     await new Promise((r) => setTimeout(r, 100));
   }
   assert.ok(ready, "Production preview must start");
@@ -58,6 +58,7 @@ test("all public pages render without broken loaded resources or runtime errors"
   page.on("pageerror", (e) => errors.push(e.message));
   const paths = [
     "/",
+    "/ferramentas/index.html",
     "/blog/index.html",
     "/blog/artigos/notebook-esquentando.html",
     "/blog/artigos/o-que-e-presenca-digital.html",
@@ -78,7 +79,7 @@ test("all public pages render without broken loaded resources or runtime errors"
     await page.evaluate(async () => {
       for (const img of document.images) img.loading = "eager";
       await Promise.all(
-        [...document.images].map((img) => img.decode().catch(() => {})),
+        [...document.images].map((img) => img.decode().catch(() => { })),
       );
     });
     assert.deepEqual(
@@ -217,6 +218,7 @@ test("production HTML exposes content and consistent SEO without JavaScript", as
   for (const path of [
     "blog/categorias/dicas.html",
     "blog/templates/article-template.html",
+    "ferramentas/index.html",
   ]) {
     assert.match(
       readFileSync(`dist/${path}`, "utf8"),
@@ -371,4 +373,61 @@ test("contact clicks measure channel and placement without message or destinatio
   });
   await page.locator(".hero-buttons a").first().click();
   assert.equal((await page.evaluate(() => window.contactEvents)).length, 4);
+});
+
+test("tools page navigation and responsive layout work", async () => {
+
+  for (const width of [360, 390, 768, 1440]) {
+
+    await page.setViewportSize({
+      width,
+      height: 900
+    });
+
+    await page.goto(origin + "/ferramentas/index.html");
+
+    assert.equal(
+      await page.locator("h1").count(),
+      1
+    );
+
+    assert.ok(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth
+      ),
+      `No horizontal overflow at ${width}px`
+    );
+  }
+
+  await page.goto(origin + "/");
+
+  await page
+    .locator("header")
+    .getByRole("link", {
+      name: "Ferramentas",
+      exact: true
+    })
+    .click();
+
+  assert.equal(
+    page.url(),
+    origin + "/ferramentas/index.html"
+  );
+
+  const ferramentas = [
+    "Gerador de Ordens de Serviço",
+    "Gerador de Laudos Técnicos",
+    "Gerador de Orçamentos",
+    "Precificação de Serviços"
+  ];
+
+  for (const ferramenta of ferramentas) {
+
+    await page.getByRole("heading", {
+      name: ferramenta,
+      exact: true
+    }).waitFor();
+
+  }
+
 });

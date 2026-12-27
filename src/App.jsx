@@ -20,6 +20,7 @@ import articles from "./content/articles.json";
 import categories from "./content/categories.json";
 import site from "./content/site.json";
 import { imageAttributes, optimizeArticleImages } from "./images.js";
+import Ferramentas from "./pages/ferramentas/Ferramentas.jsx";
 
 const base = import.meta.env.BASE_URL;
 const asset = (path) => `${base}${path}`;
@@ -137,6 +138,9 @@ function Header() {
           </a>
           <a onClick={() => setOpen(false)} href={`${base}blog/index.html`}>
             Nosso blog <span className="nav-dot" />
+          </a>
+          <a onClick={() => setOpen(false)} href={`${base}ferramentas/index.html`}>
+            Ferramentas
           </a>
           <a className="nav-contact" href={whatsapp}>
             Vamos conversar <ArrowUpRight size={16} />
@@ -634,18 +638,9 @@ function Footer() {
           <a href={`${base}#servicos`}>Soluções</a>
           <a href={`${base}#sobre`}>A Coguis</a>
           <a href={asset("blog/index.html")}>Blog</a>
-          <a
-            href="https://www.instagram.com/coguisinformatica/"
-            aria-label="Instagram da Coguis"
-          >
-            Instagram ↗
-          </a>
-          <a
-            href="https://github.com/coguisinformatica"
-            aria-label="GitHub da Coguis"
-          >
-            GitHub ↗
-          </a>
+          <a href={asset("ferramentas/index.html")}>Ferramentas</a>
+          <a href="https://www.instagram.com/coguisinformatica/" aria-label="Instagram da Coguis">Instagram ↗</a>
+          <a href="https://github.com/coguisinformatica" aria-label="GitHub da Coguis">GitHub ↗</a>
         </div>
       </div>
       <div className="footer-bottom">
@@ -669,6 +664,10 @@ export default function App({
     ? decoded.slice(base.length)
     : decoded.replace(/^\//, "");
   const slug = path.split("/").pop()?.replace(".html", "");
+  const isFerramentas =
+    path === "ferramentas/" ||
+    path === "ferramentas/index.html" ||
+    path === "ferramentas";
   const article = path.includes("blog/artigos/")
     ? articles.find((a) => a.slug === slug)
     : null;
@@ -679,14 +678,17 @@ export default function App({
       </a>
       <Header />
       <main id="conteudo-principal">
-        {article ? (
+        {isFerramentas ? (
+          <Ferramentas />
+        ) : article ? (
           <Article article={article} />
         ) : path.includes("blog/") ? (
           <Blog category={path.includes("categorias/") ? slug : undefined} />
         ) : (
           <Home />
         )}
-        <Contact />
+
+        {!isFerramentas && <Contact />}
       </main>
       <Footer />
     </>

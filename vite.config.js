@@ -26,7 +26,11 @@ export default defineConfig({
   ],
   build: {
     rollupOptions: {
-      input: [resolve("index.html"), ...htmlFiles(resolve("blog"))],
+      input: [
+        resolve("index.html"),
+        ...htmlFiles(resolve("blog")),
+        ...htmlFiles(resolve("ferramentas")),
+      ],
     },
   },
 });
