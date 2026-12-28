@@ -173,7 +173,7 @@ for (const path of ["index.html", ...files("blog"), ...files("ferramentas"),]) {
   // The identifier already existed on the site; no private account access is implied.
   if (site.analyticsId && !/^G-[A-Z0-9]+$/.test(site.analyticsId))
     throw new Error("GA4 identifier inválido");
-  const analytics = site.analyticsId
+  const analytics = site.analyticsId && ferramenta?.analytics !== false
     ? [
       `<script async src="https://www.googletagmanager.com/gtag/js?id=${site.analyticsId}"></script>`,
       `<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','${site.analyticsId}');</script>`,

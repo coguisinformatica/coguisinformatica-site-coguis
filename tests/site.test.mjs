@@ -153,7 +153,16 @@ test("production HTML exposes content and consistent SEO without JavaScript", as
   const site = JSON.parse(readFileSync("src/content/site.json", "utf8"));
   const xml = readFileSync("dist/sitemap.xml", "utf8");
   const urls = [...xml.matchAll(/<loc>(.*?)<\/loc>/g)].map((m) => m[1]);
-  assert.equal(urls.length, 6);
+  assert.equal(urls.length, 8);
+  assert.ok(
+    urls.includes(site.url + "ferramentas/index.html")
+  );
+
+  assert.ok(
+    urls.includes(
+      site.url + "ferramentas/gerador-ordem-servico.html"
+    )
+  );
   assert.equal(new Set(urls).size, urls.length);
   assert.ok(
     readFileSync("dist/robots.txt", "utf8").includes(
@@ -218,7 +227,6 @@ test("production HTML exposes content and consistent SEO without JavaScript", as
   for (const path of [
     "blog/categorias/dicas.html",
     "blog/templates/article-template.html",
-    "ferramentas/index.html",
   ]) {
     assert.match(
       readFileSync(`dist/${path}`, "utf8"),
@@ -592,5 +600,185 @@ test("service order generator validates data and downloads PDF", async () => {
   );
 
   assert.ok(arquivo.length > 100);
+
+});
+
+test("service order generator works on mobile and desktop", async () => {
+
+  await page.goto(
+    origin + "/ferramentas/gerador-ordem-servico.html"
+  );
+
+  const larguras = [360, 390, 768, 1440];
+
+  // Função de verificação da largura da página
+
+  async function verificarResponsividade(largura, etapa) {
+
+    await page.setViewportSize({
+      width: largura,
+      height: 900,
+    });
+
+    const medidas = await page.evaluate(() => ({
+      viewport: document.documentElement.clientWidth,
+      conteudo: document.documentElement.scrollWidth,
+    }));
+
+    assert.ok(
+      medidas.conteudo <= medidas.viewport + 1,
+      `${etapa}: overflow horizontal em ${largura}px. ` +
+      `Conteúdo: ${medidas.conteudo}px. ` +
+      `Viewport: ${medidas.viewport}px.`
+    );
+  }
+
+  // Testa o formulário vazio
+
+  for (const largura of larguras) {
+
+    await verificarResponsividade(
+      largura,
+      "Formulário vazio"
+    );
+  }
+
+  // Simula a utilização pelo celular
+
+  await page.setViewportSize({
+    width: 390,
+    height: 844,
+  });
+
+  await page.locator("#assistencia-nome")
+    .fill("Coguis Informática");
+
+  await page.locator("#cliente-nome")
+    .fill("Cliente Teste");
+
+  await page.locator("#equipamento-tipo")
+    .selectOption("Notebook");
+
+  await page.locator("#atendimento-numeroOS")
+    .fill("OS-RESPONSIVO-001");
+
+  await page.locator("#atendimento-dataEntrada")
+    .fill("2026-12-28");
+
+  await page.locator("#atendimento-defeitoRelatado")
+    .fill("Equipamento apresentando lentidão e superaquecimento.");
+
+  // Adiciona serviço pelo celular
+
+  await page.getByRole("button", {
+    name: "Adicionar serviço",
+    exact: true,
+  }).click();
+
+  const secaoItens = page.getByRole("group", {
+    name: "Serviços e peças",
+    exact: true,
+  });
+
+  await secaoItens.getByLabel("Descrição", {
+    exact: true,
+  }).fill("Limpeza preventiva e manutenção do equipamento");
+
+  await secaoItens.getByLabel("Quantidade", {
+    exact: true,
+  }).fill("1");
+
+  await secaoItens.getByLabel("Valor unitário (R$)", {
+    exact: true,
+  }).fill("150.00");
+
+  // Testa o formulário preenchido
+
+  for (const largura of larguras) {
+
+    await verificarResponsividade(
+      largura,
+      "Formulário preenchido"
+    );
+  }
+
+  // Pré-visualização pelo celular
+
+  await page.setViewportSize({
+    width: 390,
+    height: 844,
+  });
+
+  await page.getByRole("button", {
+    name: "Pré-visualizar ordem de serviço",
+    exact: true,
+  }).click();
+
+  await page.locator(".os-documento").waitFor();
+
+  // Testa a pré-visualização em todas as telas
+
+  for (const largura of larguras) {
+
+    await verificarResponsividade(
+      largura,
+      "Pré-visualização"
+    );
+  }
+
+  assert.match(
+    await page.locator(".os-documento").innerText(),
+    /R\$\s*150,00/
+  );
+
+});
+
+test("service order protects data when JavaScript is unavailable", async () => {
+
+  const caminho = "/ferramentas/gerador-ordem-servico.html";
+
+  // Verifica que o HTML não carrega o Google Analytics
+
+  const resposta = await fetch(origin + caminho);
+  const html = await resposta.text();
+
+  assert.equal(resposta.status, 200);
+
+  assert.doesNotMatch(
+    html,
+    /googletagmanager\.com\/gtag\/js/
+  );
+
+  // Simula navegador com JavaScript desabilitado
+
+  const contexto = await browser.newContext({
+    javaScriptEnabled: false,
+  });
+
+  try {
+
+    const pagina = await contexto.newPage();
+
+    await pagina.goto(origin + caminho);
+
+    await pagina.getByRole("heading", {
+      name: "Gerador de Ordem de Serviço",
+      exact: true,
+    }).waitFor();
+
+    assert.equal(
+      await pagina.locator("#form-ordem-servico").count(),
+      0
+    );
+
+    await pagina.getByText(
+      "Para utilizar o gerador, habilite o JavaScript no navegador.",
+      { exact: true }
+    ).waitFor();
+
+  } finally {
+
+    await contexto.close();
+  }
 
 });

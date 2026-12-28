@@ -45,9 +45,9 @@ export default function Ferramentas() {
                 </p>
 
                 <h1 className="mb-6 font-semibold">
-                    Ferramentas que facilitam
+                    Ferramentas gratuitas para
                     <span className="text-[#b995f3]">
-                        {" "}sua rotina.
+                        {" "}técnicos de informática.
                     </span>
                 </h1>
 
@@ -86,14 +86,20 @@ export default function Ferramentas() {
                                 {ferramenta.descricao}
                             </p>
 
-                            {ferramenta.href && (
+                            {ferramenta.href ? (
 
                                 <a
                                     href={`${base}${ferramenta.href}`}
                                     className="text-link mt-5 text-violet-300"
                                 >
-                                    Acessar ferramenta →
+                                    Gerar ordem de serviço →
                                 </a>
+
+                            ) : (
+
+                                <p className="mt-5 text-sm text-violet-400">
+                                    Em desenvolvimento
+                                </p>
 
                             )}
 
@@ -102,10 +108,6 @@ export default function Ferramentas() {
                 })}
 
             </ul>
-
-            <p className="mt-8 text-sm text-violet-400">
-                Nossas ferramentas estão em desenvolvimento.
-            </p>
 
         </section>
     );

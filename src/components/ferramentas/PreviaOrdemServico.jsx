@@ -304,6 +304,27 @@ export default function PreviaOrdemServico({
                     </div>
                 </div>
             </article>
+            <div className="flex flex-col items-center gap-3">
+
+                <button
+                    type="submit"
+                    form="form-ordem-servico"
+                    name="acao"
+                    value="pdf"
+                    disabled={gerandoPdf}
+                    className="w-full rounded-lg bg-violet-400 px-6 py-4 font-semibold text-black transition hover:bg-violet-300 disabled:opacity-50 sm:w-auto"
+                >
+                    {gerandoPdf
+                        ? "Gerando PDF..."
+                        : "Baixar ordem de serviço em PDF"
+                    }
+                </button>
+
+                <p className="text-center text-sm text-white/60">
+                    Salve o documento antes de fechar ou recarregar a página.
+                </p>
+
+            </div>
         </section>
     );
 }

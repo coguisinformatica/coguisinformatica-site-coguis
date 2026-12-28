@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import {
     ArrowLeft,
     Building2,
@@ -180,6 +180,12 @@ export default function GeradorOrdemServico() {
     const [gerandoPdf, setGerandoPdf] = useState(false);
     const [erroFormulario, setErroFormulario] = useState("");
 
+    const [pronto, setPronto] = useState(false);
+
+    useEffect(() => {
+        setPronto(true);
+    }, []);
+
     function atualizarCampo(setEstado, event) {
 
         const { name, value } = event.target;
@@ -277,76 +283,103 @@ export default function GeradorOrdemServico() {
                     gratuitamente e sem cadastro.
                 </p>
 
+                <div className="rounded-lg border border-violet-400/20 bg-violet-400/5 p-4 text-sm text-[#a29daf]">
+
+                    <strong className="text-violet-400">
+                        Sua privacidade é importante.
+                    </strong>
+
+                    <p className="mt-2">
+                        Os dados preenchidos no formulário são processados
+                        diretamente no seu navegador. Não armazenamos suas
+                        ordens de serviço em nossos servidores.
+                        Baixe o PDF antes de sair da página.
+                    </p>
+
+                </div>
+
             </div>
 
-            <form
-                id="form-ordem-servico"
-                className="mt-10 flex flex-col gap-8"
-                onSubmit={visualizarOS}
-            >
+            {pronto && (
 
-                <SecaoFormulario
-                    titulo="Dados da assistência técnica"
-                    icone={Building2}
-                    prefixo="assistencia"
-                    campos={camposAssistencia}
-                    valores={assistencia}
-                    onChange={(event) =>
-                        atualizarCampo(setAssistencia, event)
-                    }
-                />
-
-                <LogoAssistencia
-                    logo={logo}
-                    setLogo={setLogo}
-                />
-
-                <SecaoFormulario
-                    titulo="Dados do cliente"
-                    icone={UserRound}
-                    prefixo="cliente"
-                    campos={camposCliente}
-                    valores={cliente}
-                    onChange={(event) =>
-                        atualizarCampo(setCliente, event)
-                    }
-                />
-
-                <SecaoFormulario
-                    titulo="Identificação do equipamento"
-                    icone={Monitor}
-                    prefixo="equipamento"
-                    campos={camposEquipamento}
-                    valores={equipamento}
-                    onChange={(event) =>
-                        atualizarCampo(setEquipamento, event)
-                    }
-                />
-
-                <SecaoFormulario
-                    titulo="Dados do atendimento"
-                    icone={ClipboardList}
-                    prefixo="atendimento"
-                    campos={camposAtendimento}
-                    valores={atendimento}
-                    onChange={(event) =>
-                        atualizarCampo(setAtendimento, event)
-                    }
-                />
-
-                <ItensOrdemServico
-                    itens={itens}
-                    setItens={setItens}
-                />
-
-                <button
-                    type="submit"
-                    className="rounded-lg bg-violet-400 px-6 py-4 font-semibold text-black transition hover:bg-violet-300"
+                <form
+                    id="form-ordem-servico"
+                    className="mt-10 flex flex-col gap-8"
+                    onSubmit={visualizarOS}
                 >
-                    Pré-visualizar ordem de serviço
-                </button>
 
-            </form>
+                    <SecaoFormulario
+                        titulo="Dados da assistência técnica"
+                        icone={Building2}
+                        prefixo="assistencia"
+                        campos={camposAssistencia}
+                        valores={assistencia}
+                        onChange={(event) =>
+                            atualizarCampo(setAssistencia, event)
+                        }
+                    />
+
+                    <LogoAssistencia
+                        logo={logo}
+                        setLogo={setLogo}
+                    />
+
+                    <SecaoFormulario
+                        titulo="Dados do cliente"
+                        icone={UserRound}
+                        prefixo="cliente"
+                        campos={camposCliente}
+                        valores={cliente}
+                        onChange={(event) =>
+                            atualizarCampo(setCliente, event)
+                        }
+                    />
+
+                    <SecaoFormulario
+                        titulo="Identificação do equipamento"
+                        icone={Monitor}
+                        prefixo="equipamento"
+                        campos={camposEquipamento}
+                        valores={equipamento}
+                        onChange={(event) =>
+                            atualizarCampo(setEquipamento, event)
+                        }
+                    />
+
+                    <SecaoFormulario
+                        titulo="Dados do atendimento"
+                        icone={ClipboardList}
+                        prefixo="atendimento"
+                        campos={camposAtendimento}
+                        valores={atendimento}
+                        onChange={(event) =>
+                            atualizarCampo(setAtendimento, event)
+                        }
+                    />
+
+                    <ItensOrdemServico
+                        itens={itens}
+                        setItens={setItens}
+                    />
+
+                    <button
+                        type="submit"
+                        className="rounded-lg bg-violet-400 px-6 py-4 font-semibold text-black transition hover:bg-violet-300"
+                    >
+                        Pré-visualizar ordem de serviço
+                    </button>
+
+                </form>
+            )}
+
+            {!pronto && (
+                <p
+                    role="status"
+                    className="mt-8 rounded-lg border border-white/10 p-5 text-[#a29daf]"
+                >
+                    Para utilizar o gerador, habilite o JavaScript no navegador.
+                </p>
+            )}
 
             {erroFormulario && (
                 <p

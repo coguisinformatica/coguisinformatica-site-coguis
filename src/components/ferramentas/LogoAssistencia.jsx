@@ -77,21 +77,47 @@ export default function LogoAssistencia({ logo, setLogo }) {
             </legend>
 
             <div className="flex flex-col gap-4">
-                <label
-                    htmlFor="logo-assistencia"
-                    className="text-sm text-white"
-                >
-                    Selecione sua logomarca
-                </label>
 
-                <input
-                    id="logo-assistencia"
-                    type="file"
-                    accept="image/png,image/jpeg"
-                    onChange={selecionarLogo}
-                    disabled={carregando}
-                    className="w-full rounded-lg border border-white/10 bg-[#09090c] p-3 text-sm text-white file:mr-4 file:rounded-md file:border-0 file:bg-violet-400 file:px-4 file:py-2 file:font-semibold file:text-black"
-                />
+                <div className="flex flex-col items-start gap-3">
+
+                    <input
+                        id="logo-assistencia"
+                        type="file"
+                        accept="image/png,image/jpeg"
+                        onChange={selecionarLogo}
+                        disabled={carregando}
+                        className="peer sr-only"
+                    />
+
+                    <label
+                        htmlFor="logo-assistencia"
+                        className={`flex w-full items-center justify-center gap-2
+            rounded-lg bg-violet-400 px-5 py-3
+            font-semibold text-black transition sm:w-auto
+            peer-focus-visible:outline-2
+            peer-focus-visible:outline-offset-4
+            peer-focus-visible:outline-violet-400
+            ${carregando
+                                ? "cursor-not-allowed opacity-50"
+                                : "cursor-pointer hover:bg-violet-300"
+                            }`}
+                    >
+                        <ImagePlus size={18} aria-hidden="true" />
+
+                        {logo
+                            ? "Substituir logomarca"
+                            : "Selecionar logomarca"
+                        }
+                    </label>
+
+                    <p
+                        aria-live="polite"
+                        className="break-all text-sm text-white/60"
+                    >
+                        {logo ? logo.nome : "Nenhuma imagem selecionada."}
+                    </p>
+
+                </div>
 
                 <p className="text-sm text-white/60">
                     Formatos aceitos: PNG e JPG. Tamanho máximo: 2 MB.
@@ -108,18 +134,18 @@ export default function LogoAssistencia({ logo, setLogo }) {
                 )}
 
                 {logo && (
+
                     <div className="flex flex-col items-start gap-4">
+
                         <div className="flex h-40 w-full max-w-xs items-center justify-center rounded-lg bg-white p-4">
+
                             <img
                                 src={logo.dataUrl}
                                 alt="Pré-visualização da logomarca"
                                 className="max-h-full max-w-full object-contain"
                             />
-                        </div>
 
-                        <p className="break-all text-sm text-white/60">
-                            {logo.nome}
-                        </p>
+                        </div>
 
                         <button
                             type="button"
@@ -130,13 +156,16 @@ export default function LogoAssistencia({ logo, setLogo }) {
                             <Trash2 size={16} />
                             Remover logomarca
                         </button>
+
                     </div>
+
                 )}
 
                 <p className="text-sm text-white/60">
                     Sua imagem é processada localmente e não é enviada
                     para nossos servidores.
                 </p>
+
             </div>
         </fieldset>
     );
