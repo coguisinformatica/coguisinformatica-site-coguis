@@ -10,7 +10,8 @@ const ferramentas = [
         id: 1,
         titulo: "Gerador de Ordens de Serviço",
         descricao: "Crie ordens de serviço profissionais para seus atendimentos.",
-        icone: ClipboardList
+        icone: ClipboardList,
+        href: "ferramentas/gerador-ordem-servico.html"
     },
     {
         id: 2,
@@ -33,6 +34,7 @@ const ferramentas = [
 ];
 
 export default function Ferramentas() {
+    const base = import.meta.env.BASE_URL;
     return (
         <section className="shell py-16 md:py-24">
 
@@ -83,6 +85,17 @@ export default function Ferramentas() {
                             <p className="leading-relaxed text-[#a29daf]">
                                 {ferramenta.descricao}
                             </p>
+
+                            {ferramenta.href && (
+
+                                <a
+                                    href={`${base}${ferramenta.href}`}
+                                    className="text-link mt-5 text-violet-300"
+                                >
+                                    Acessar ferramenta →
+                                </a>
+
+                            )}
 
                         </li>
                     );

@@ -431,3 +431,166 @@ test("tools page navigation and responsive layout work", async () => {
   }
 
 });
+
+test("service order generator validates data and downloads PDF", async () => {
+
+  await page.setViewportSize({
+    width: 1440,
+    height: 900,
+  });
+
+  await page.goto(
+    origin + "/ferramentas/gerador-ordem-servico.html"
+  );
+
+  // Verifica o formulário vazio
+
+  assert.equal(
+    await page.locator("#form-ordem-servico")
+      .evaluate((form) => form.checkValidity()),
+    false
+  );
+
+  // Dados da assistência técnica
+
+  await page.getByLabel(
+    "Nome da assistência técnica",
+    { exact: true }
+  ).fill("Coguis Informática");
+
+  // Dados do cliente
+
+  await page.getByLabel(
+    "Nome do cliente",
+    { exact: true }
+  ).fill("Cliente Teste");
+
+  // Dados do equipamento
+
+  await page.getByLabel(
+    "Tipo de equipamento",
+    { exact: true }
+  ).selectOption("Notebook");
+
+  // Dados do atendimento
+
+  await page.getByLabel(
+    "Número da ordem de serviço"
+  ).fill("TESTE-001");
+
+  await page.getByLabel(
+    "Data de entrada"
+  ).fill("2026-12-28");
+
+  await page.getByLabel(
+    "Defeito relatado pelo cliente"
+  ).fill("Lentidão e superaquecimento");
+
+  // Adiciona um serviço
+
+  await page.getByRole("button", {
+    name: "Adicionar serviço",
+    exact: true,
+  }).click();
+
+  // Adiciona uma peça
+
+  await page.getByRole("button", {
+    name: "Adicionar peça",
+    exact: true,
+  }).click();
+
+  const secaoItens = page.getByRole("group", {
+    name: "Serviços e peças",
+    exact: true,
+  });
+
+  const descricoes = secaoItens.locator('input[type="text"]');
+  const numeros = secaoItens.locator('input[type="number"]');
+
+  // Primeiro item
+
+  await descricoes.nth(0).fill("Limpeza preventiva");
+  await numeros.nth(0).fill("1");
+  await numeros.nth(1).fill("150.00");
+
+  // Segundo item
+
+  await descricoes.nth(1).fill("SSD 480 GB");
+  await numeros.nth(2).fill("1");
+  await numeros.nth(3).fill("250.00");
+
+  // Testa uma data de entrega inválida
+
+  await page.getByLabel(
+    /Previsão de entrega/
+  ).fill("2026-12-20");
+
+  await page.getByRole("button", {
+    name: "Pré-visualizar ordem de serviço",
+    exact: true,
+  }).click();
+
+  await page.getByRole("alert").filter({
+    hasText: "A previsão de entrega não pode ser anterior",
+  }).waitFor();
+
+  // Corrige a data
+
+  await page.getByLabel(
+    /Previsão de entrega/
+  ).fill("2026-12-30");
+
+  // Gera a pré-visualização
+
+  await page.getByRole("button", {
+    name: "Pré-visualizar ordem de serviço",
+    exact: true,
+  }).click();
+
+  const previa = page.locator(".os-documento");
+
+  await previa.waitFor();
+
+  const conteudo = await previa.innerText();
+
+  assert.ok(conteudo.includes("Cliente Teste"));
+  assert.ok(conteudo.includes("Limpeza preventiva"));
+  assert.ok(conteudo.includes("SSD 480 GB"));
+
+  assert.match(conteudo, /R\$\s*400,00/);
+
+  // Gera e baixa o PDF
+
+  const [download] = await Promise.all([
+    page.waitForEvent("download"),
+
+    page.getByRole("button", {
+      name: "Baixar PDF",
+      exact: true,
+    }).click(),
+  ]);
+
+  assert.equal(
+    download.suggestedFilename(),
+    "ordem-de-servico-TESTE-001.pdf"
+  );
+
+  assert.equal(await download.failure(), null);
+
+  // Verifica a assinatura do arquivo PDF
+
+  const { readFileSync } = await import("node:fs");
+
+  const caminho = await download.path();
+
+  const arquivo = readFileSync(caminho);
+
+  assert.equal(
+    arquivo.subarray(0, 5).toString(),
+    "%PDF-"
+  );
+
+  assert.ok(arquivo.length > 100);
+
+});

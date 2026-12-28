@@ -5,5 +5,12 @@
         "title": "Ferramentas Gratuitas para Técnicos de Informática | Coguis",
         "description": "Utilize ferramentas gratuitas para criar ordens de serviço, laudos técnicos, orçamentos e calcular preços de serviços de informática.",
         "indexable": false
+    },
+    {
+        "path": "ferramentas/gerador-ordem-servico.html",
+        "name": "Gerador de Ordem de Serviço",
+        "title": "Gerador de Ordem de Serviço Gratuito em PDF | Coguis",
+        "description": "Crie ordens de serviço personalizadas para sua assistência técnica e gere documentos em PDF gratuitamente, sem cadastro.",
+        "indexable": false
     }
 ]

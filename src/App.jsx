@@ -21,6 +21,7 @@ import categories from "./content/categories.json";
 import site from "./content/site.json";
 import { imageAttributes, optimizeArticleImages } from "./images.js";
 import Ferramentas from "./pages/ferramentas/Ferramentas.jsx";
+import GeradorOrdemServico from "./pages/ferramentas/GeradorOrdemServico.jsx";
 
 const base = import.meta.env.BASE_URL;
 const asset = (path) => `${base}${path}`;
@@ -668,6 +669,10 @@ export default function App({
     path === "ferramentas/" ||
     path === "ferramentas/index.html" ||
     path === "ferramentas";
+  const isGeradorOS =
+    path === "ferramentas/gerador-ordem-servico.html";
+  const isAreaFerramentas =
+    isFerramentas || isGeradorOS;
   const article = path.includes("blog/artigos/")
     ? articles.find((a) => a.slug === slug)
     : null;
@@ -678,7 +683,10 @@ export default function App({
       </a>
       <Header />
       <main id="conteudo-principal">
-        {isFerramentas ? (
+
+        {isGeradorOS ? (
+          <GeradorOrdemServico />
+        ) : isFerramentas ? (
           <Ferramentas />
         ) : article ? (
           <Article article={article} />
@@ -688,7 +696,8 @@ export default function App({
           <Home />
         )}
 
-        {!isFerramentas && <Contact />}
+        {!isAreaFerramentas && <Contact />}
+
       </main>
       <Footer />
     </>
