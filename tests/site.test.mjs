@@ -28,7 +28,7 @@ before(async () => {
         ready = true;
         break;
       }
-    } catch {}
+    } catch { }
     await new Promise((r) => setTimeout(r, 100));
   }
   assert.ok(ready, "Production preview must start");
@@ -58,6 +58,7 @@ test("all public pages render without broken loaded resources or runtime errors"
   page.on("pageerror", (e) => errors.push(e.message));
   const paths = [
     "/",
+    "/ferramentas/index.html",
     "/blog/index.html",
     "/blog/artigos/notebook-esquentando.html",
     "/blog/artigos/o-que-e-presenca-digital.html",
@@ -78,7 +79,7 @@ test("all public pages render without broken loaded resources or runtime errors"
     await page.evaluate(async () => {
       for (const img of document.images) img.loading = "eager";
       await Promise.all(
-        [...document.images].map((img) => img.decode().catch(() => {})),
+        [...document.images].map((img) => img.decode().catch(() => { })),
       );
     });
     assert.deepEqual(
@@ -152,7 +153,16 @@ test("production HTML exposes content and consistent SEO without JavaScript", as
   const site = JSON.parse(readFileSync("src/content/site.json", "utf8"));
   const xml = readFileSync("dist/sitemap.xml", "utf8");
   const urls = [...xml.matchAll(/<loc>(.*?)<\/loc>/g)].map((m) => m[1]);
-  assert.equal(urls.length, 6);
+  assert.equal(urls.length, 8);
+  assert.ok(
+    urls.includes(site.url + "ferramentas/index.html")
+  );
+
+  assert.ok(
+    urls.includes(
+      site.url + "ferramentas/gerador-ordem-servico.html"
+    )
+  );
   assert.equal(new Set(urls).size, urls.length);
   assert.ok(
     readFileSync("dist/robots.txt", "utf8").includes(
@@ -371,4 +381,404 @@ test("contact clicks measure channel and placement without message or destinatio
   });
   await page.locator(".hero-buttons a").first().click();
   assert.equal((await page.evaluate(() => window.contactEvents)).length, 4);
+});
+
+test("tools page navigation and responsive layout work", async () => {
+
+  for (const width of [360, 390, 768, 1440]) {
+
+    await page.setViewportSize({
+      width,
+      height: 900
+    });
+
+    await page.goto(origin + "/ferramentas/index.html");
+
+    assert.equal(
+      await page.locator("h1").count(),
+      1
+    );
+
+    assert.ok(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth
+      ),
+      `No horizontal overflow at ${width}px`
+    );
+  }
+
+  await page.goto(origin + "/");
+
+  await page
+    .locator("header")
+    .getByRole("link", {
+      name: "Ferramentas",
+      exact: true
+    })
+    .click();
+
+  assert.equal(
+    page.url(),
+    origin + "/ferramentas/index.html"
+  );
+
+  const ferramentas = [
+    "Gerador de Ordens de Serviço",
+    "Gerador de Laudos Técnicos",
+    "Gerador de Orçamentos",
+    "Precificação de Serviços"
+  ];
+
+  for (const ferramenta of ferramentas) {
+
+    await page.getByRole("heading", {
+      name: ferramenta,
+      exact: true
+    }).waitFor();
+
+  }
+
+});
+
+test("service order generator validates data and downloads PDF", async () => {
+
+  await page.setViewportSize({
+    width: 1440,
+    height: 900,
+  });
+
+  await page.goto(
+    origin + "/ferramentas/gerador-ordem-servico.html"
+  );
+
+  // Verifica o formulário vazio
+
+  assert.equal(
+    await page.locator("#form-ordem-servico")
+      .evaluate((form) => form.checkValidity()),
+    false
+  );
+
+  // Dados da assistência técnica
+
+  await page.getByLabel(
+    "Nome da assistência técnica",
+    { exact: true }
+  ).fill("Coguis Informática");
+
+  // Dados do cliente
+
+  await page.getByLabel(
+    "Nome do cliente",
+    { exact: true }
+  ).fill("Cliente Teste");
+
+  // Dados do equipamento
+
+  await page.getByLabel(
+    "Tipo de equipamento",
+    { exact: true }
+  ).selectOption("Notebook");
+
+  // Dados do atendimento
+
+  await page.getByLabel(
+    "Número da ordem de serviço"
+  ).fill("TESTE-001");
+
+  await page.getByLabel(
+    "Data de entrada"
+  ).fill("2026-12-28");
+
+  await page.getByLabel(
+    "Defeito relatado pelo cliente"
+  ).fill("Lentidão e superaquecimento");
+
+  // Adiciona um serviço
+
+  await page.getByRole("button", {
+    name: "Adicionar serviço",
+    exact: true,
+  }).click();
+
+  // Adiciona uma peça
+
+  await page.getByRole("button", {
+    name: "Adicionar peça",
+    exact: true,
+  }).click();
+
+  const secaoItens = page.getByRole("group", {
+    name: "Serviços e peças",
+    exact: true,
+  });
+
+  const descricoes = secaoItens.locator('input[type="text"]');
+  const numeros = secaoItens.locator('input[type="number"]');
+
+  // Primeiro item
+
+  await descricoes.nth(0).fill("Limpeza preventiva");
+  await numeros.nth(0).fill("1");
+  await numeros.nth(1).fill("150.00");
+
+  // Segundo item
+
+  await descricoes.nth(1).fill("SSD 480 GB");
+  await numeros.nth(2).fill("1");
+  await numeros.nth(3).fill("250.00");
+
+  // Testa uma data de entrega inválida
+
+  await page.getByLabel(
+    /Previsão de entrega/
+  ).fill("2026-12-20");
+
+  await page.getByRole("button", {
+    name: "Pré-visualizar ordem de serviço",
+    exact: true,
+  }).click();
+
+  await page.getByRole("alert").filter({
+    hasText: "A previsão de entrega não pode ser anterior",
+  }).waitFor();
+
+  // Corrige a data
+
+  await page.getByLabel(
+    /Previsão de entrega/
+  ).fill("2026-12-30");
+
+  // Gera a pré-visualização
+
+  await page.getByRole("button", {
+    name: "Pré-visualizar ordem de serviço",
+    exact: true,
+  }).click();
+
+  const previa = page.locator(".os-documento");
+
+  await previa.waitFor();
+
+  const conteudo = await previa.innerText();
+
+  assert.ok(conteudo.includes("Cliente Teste"));
+  assert.ok(conteudo.includes("Limpeza preventiva"));
+  assert.ok(conteudo.includes("SSD 480 GB"));
+
+  assert.match(conteudo, /R\$\s*400,00/);
+
+  // Gera e baixa o PDF
+
+  const [download] = await Promise.all([
+    page.waitForEvent("download"),
+
+    page.getByRole("button", {
+      name: "Baixar PDF",
+      exact: true,
+    }).click(),
+  ]);
+
+  assert.equal(
+    download.suggestedFilename(),
+    "ordem-de-servico-TESTE-001.pdf"
+  );
+
+  assert.equal(await download.failure(), null);
+
+  // Verifica a assinatura do arquivo PDF
+
+  const { readFileSync } = await import("node:fs");
+
+  const caminho = await download.path();
+
+  const arquivo = readFileSync(caminho);
+
+  assert.equal(
+    arquivo.subarray(0, 5).toString(),
+    "%PDF-"
+  );
+
+  assert.ok(arquivo.length > 100);
+
+});
+
+test("service order generator works on mobile and desktop", async () => {
+
+  await page.goto(
+    origin + "/ferramentas/gerador-ordem-servico.html"
+  );
+
+  const larguras = [360, 390, 768, 1440];
+
+  // Função de verificação da largura da página
+
+  async function verificarResponsividade(largura, etapa) {
+
+    await page.setViewportSize({
+      width: largura,
+      height: 900,
+    });
+
+    const medidas = await page.evaluate(() => ({
+      viewport: document.documentElement.clientWidth,
+      conteudo: document.documentElement.scrollWidth,
+    }));
+
+    assert.ok(
+      medidas.conteudo <= medidas.viewport + 1,
+      `${etapa}: overflow horizontal em ${largura}px. ` +
+      `Conteúdo: ${medidas.conteudo}px. ` +
+      `Viewport: ${medidas.viewport}px.`
+    );
+  }
+
+  // Testa o formulário vazio
+
+  for (const largura of larguras) {
+
+    await verificarResponsividade(
+      largura,
+      "Formulário vazio"
+    );
+  }
+
+  // Simula a utilização pelo celular
+
+  await page.setViewportSize({
+    width: 390,
+    height: 844,
+  });
+
+  await page.locator("#assistencia-nome")
+    .fill("Coguis Informática");
+
+  await page.locator("#cliente-nome")
+    .fill("Cliente Teste");
+
+  await page.locator("#equipamento-tipo")
+    .selectOption("Notebook");
+
+  await page.locator("#atendimento-numeroOS")
+    .fill("OS-RESPONSIVO-001");
+
+  await page.locator("#atendimento-dataEntrada")
+    .fill("2026-12-28");
+
+  await page.locator("#atendimento-defeitoRelatado")
+    .fill("Equipamento apresentando lentidão e superaquecimento.");
+
+  // Adiciona serviço pelo celular
+
+  await page.getByRole("button", {
+    name: "Adicionar serviço",
+    exact: true,
+  }).click();
+
+  const secaoItens = page.getByRole("group", {
+    name: "Serviços e peças",
+    exact: true,
+  });
+
+  await secaoItens.getByLabel("Descrição", {
+    exact: true,
+  }).fill("Limpeza preventiva e manutenção do equipamento");
+
+  await secaoItens.getByLabel("Quantidade", {
+    exact: true,
+  }).fill("1");
+
+  await secaoItens.getByLabel("Valor unitário (R$)", {
+    exact: true,
+  }).fill("150.00");
+
+  // Testa o formulário preenchido
+
+  for (const largura of larguras) {
+
+    await verificarResponsividade(
+      largura,
+      "Formulário preenchido"
+    );
+  }
+
+  // Pré-visualização pelo celular
+
+  await page.setViewportSize({
+    width: 390,
+    height: 844,
+  });
+
+  await page.getByRole("button", {
+    name: "Pré-visualizar ordem de serviço",
+    exact: true,
+  }).click();
+
+  await page.locator(".os-documento").waitFor();
+
+  // Testa a pré-visualização em todas as telas
+
+  for (const largura of larguras) {
+
+    await verificarResponsividade(
+      largura,
+      "Pré-visualização"
+    );
+  }
+
+  assert.match(
+    await page.locator(".os-documento").innerText(),
+    /R\$\s*150,00/
+  );
+
+});
+
+test("service order protects data when JavaScript is unavailable", async () => {
+
+  const caminho = "/ferramentas/gerador-ordem-servico.html";
+
+  // Verifica que o HTML não carrega o Google Analytics
+
+  const resposta = await fetch(origin + caminho);
+  const html = await resposta.text();
+
+  assert.equal(resposta.status, 200);
+
+  assert.doesNotMatch(
+    html,
+    /googletagmanager\.com\/gtag\/js/
+  );
+
+  // Simula navegador com JavaScript desabilitado
+
+  const contexto = await browser.newContext({
+    javaScriptEnabled: false,
+  });
+
+  try {
+
+    const pagina = await contexto.newPage();
+
+    await pagina.goto(origin + caminho);
+
+    await pagina.getByRole("heading", {
+      name: "Gerador de Ordem de Serviço",
+      exact: true,
+    }).waitFor();
+
+    assert.equal(
+      await pagina.locator("#form-ordem-servico").count(),
+      0
+    );
+
+    await pagina.getByText(
+      "Para utilizar o gerador, habilite o JavaScript no navegador.",
+      { exact: true }
+    ).waitFor();
+
+  } finally {
+
+    await contexto.close();
+  }
+
 });

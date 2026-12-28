@@ -3,6 +3,7 @@ const readJson = (path) => JSON.parse(readFileSync(path, "utf8"));
 const site = readJson("src/content/site.json");
 const articles = readJson("src/content/articles.json");
 const categories = readJson("src/content/categories.json");
+const ferramentas = readJson("src/content/ferramentas.json");
 const absolute = (path) => new URL(path, site.url).href;
 const escape = (value) =>
   String(value)
@@ -74,8 +75,9 @@ const website = {
   publisher: { "@id": absolute("#organization") },
 };
 const sitemap = [];
-for (const path of ["index.html", ...files("blog")]) {
+for (const path of ["index.html", ...files("blog"), ...files("ferramentas"),]) {
   const home = path === "index.html";
+  const ferramenta = ferramentas.find((item) => item.path === path);
   const article = articles.find((a) => path === `blog/artigos/${a.slug}.html`);
   const category = categories.find(
     ([slug]) => path === `blog/categorias/${slug}.html`,
@@ -83,28 +85,52 @@ for (const path of ["index.html", ...files("blog")]) {
   const template = path.startsWith("blog/templates/");
   const indexable =
     !template &&
-    (!category || articles.some((a) => a.category === category[0]));
-  const title = home
-    ? "Manutenção de computadores em São Paulo | Coguis Informática"
-    : article
-      ? `${article.title} | Blog da Coguis`
-      : category
-        ? `${category[1]} | Blog da Coguis Informática`
-        : template
-          ? "Modelo editorial | Coguis Informática"
-          : "Dicas de tecnologia, manutenção e presença digital | Blog da Coguis";
-  const description = home
-    ? "Reparação e manutenção de computadores e notebooks em São Paulo. Coguis Informática, na Casa Verde Média: suporte e upgrades com agendamento pelo WhatsApp."
-    : article
-      ? article.summary
-      : category
-        ? `Conteúdos sobre ${category[1].toLowerCase()} no Blog da Coguis Informática. Tecnologia explicada de forma simples para o seu dia a dia.`
-        : "Aprenda sobre manutenção de notebooks, segurança e presença digital com os conteúdos da Coguis Informática. Explore os artigos e dicas do nosso blog.";
+    (ferramenta
+      ? ferramenta.indexable
+      : (!category || articles.some(
+        (a) => a.category === category[0]
+      )));
+  const title = ferramenta
+    ? ferramenta.title
+    : home
+      ? "Manutenção de computadores em São Paulo | Coguis Informática"
+      : article
+        ? `${article.title} | Blog da Coguis`
+        : category
+          ? `${category[1]} | Blog da Coguis Informática`
+          : template
+            ? "Modelo editorial | Coguis Informática"
+            : "Dicas de tecnologia, manutenção e presença digital | Blog da Coguis";
+  const description = ferramenta
+    ? ferramenta.description
+    : home
+      ? "Reparação e manutenção de computadores e notebooks em São Paulo. Coguis Informática, na Casa Verde Média: suporte e upgrades com agendamento pelo WhatsApp."
+      : article
+        ? article.summary
+        : category
+          ? `Conteúdos sobre ${category[1].toLowerCase()} no Blog da Coguis Informática. Tecnologia explicada de forma simples para o seu dia a dia.`
+          : "Aprenda sobre manutenção de notebooks, segurança e presença digital com os conteúdos da Coguis Informática. Explore os artigos e dicas do nosso blog.";
   const url = home ? site.url : absolute(path);
   const image = absolute(article?.image || "images/coguisDeMochila2.png");
   const breadcrumbs = [{ name: "Início", item: site.url }];
-  if (!home)
-    breadcrumbs.push({ name: "Blog", item: absolute("blog/index.html") });
+  if (ferramenta) {
+    breadcrumbs.push({
+      name: "Ferramentas",
+      item: absolute("ferramentas/index.html")
+    });
+
+    if (path !== "ferramentas/index.html") {
+      breadcrumbs.push({
+        name: ferramenta.name,
+        item: url
+      });
+    }
+  } else if (!home) {
+    breadcrumbs.push({
+      name: "Blog",
+      item: absolute("blog/index.html")
+    });
+  }
   if (article || category)
     breadcrumbs.push({ name: article?.title || category[1], item: url });
   const graph = [
@@ -147,11 +173,11 @@ for (const path of ["index.html", ...files("blog")]) {
   // The identifier already existed on the site; no private account access is implied.
   if (site.analyticsId && !/^G-[A-Z0-9]+$/.test(site.analyticsId))
     throw new Error("GA4 identifier inválido");
-  const analytics = site.analyticsId
+  const analytics = site.analyticsId && ferramenta?.analytics !== false
     ? [
-        `<script async src="https://www.googletagmanager.com/gtag/js?id=${site.analyticsId}"></script>`,
-        `<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','${site.analyticsId}');</script>`,
-      ]
+      `<script async src="https://www.googletagmanager.com/gtag/js?id=${site.analyticsId}"></script>`,
+      `<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','${site.analyticsId}');</script>`,
+    ]
     : [];
   const tags = [
     '<meta charset="UTF-8"/>',
