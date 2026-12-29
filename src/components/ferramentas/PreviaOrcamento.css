@@ -1,0 +1,341 @@
+.orcamento-documento {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 1080px;
+    margin: 0 auto;
+    padding: 36px;
+    background: #ffffff;
+    color: #0f172a;
+    border-radius: 10px;
+    font-family: Arial, Helvetica, sans-serif;
+    font-size: 14px;
+    line-height: 1.5;
+    text-align: left;
+    overflow-wrap: anywhere;
+}
+
+.orcamento-documento *,
+.orcamento-documento *::before,
+.orcamento-documento *::after {
+    box-sizing: border-box;
+}
+
+.orcamento-documento h2,
+.orcamento-documento h3,
+.orcamento-documento p {
+    margin: 0;
+    color: inherit;
+    letter-spacing: normal;
+    text-transform: none;
+}
+
+.orcamento-documento h2 {
+    font-size: 24px;
+    font-weight: 700;
+    line-height: 1.3;
+}
+
+.orcamento-documento h3 {
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 1.4;
+}
+
+.orcamento-cabecalho {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 20px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid #cbd5e1;
+}
+
+.orcamento-empresa {
+    flex: 1;
+    min-width: 0;
+}
+
+.orcamento-empresa h2 {
+    margin-bottom: 8px;
+}
+
+.orcamento-logo {
+    width: 110px;
+    height: 90px;
+    flex-shrink: 0;
+    object-fit: contain;
+}
+
+.orcamento-identificacao {
+    padding: 30px 0;
+    text-align: center;
+}
+
+.orcamento-identificacao p {
+    margin-top: 4px;
+    font-size: 13px;
+}
+
+.orcamento-secao {
+    margin-bottom: 24px;
+}
+
+.orcamento-secao>h3 {
+    padding: 12px 14px;
+    margin-bottom: 12px;
+    background: #eef2f7;
+    border-radius: 4px;
+}
+
+.orcamento-grade {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px 20px;
+    padding: 0 8px;
+}
+
+.orcamento-campo {
+    min-width: 0;
+}
+
+.orcamento-campo span,
+.orcamento-item-subtotal span {
+    display: block;
+    color: #64748b;
+    font-size: 12px;
+}
+
+.orcamento-campo p,
+.orcamento-item-descricao p,
+.orcamento-objeto p {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.orcamento-empresa .orcamento-campo {
+    margin-bottom: 3px;
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.orcamento-empresa .orcamento-campo span {
+    display: inline;
+    font-size: 13px;
+    font-weight: 600;
+    color: #475569;
+}
+
+.orcamento-empresa .orcamento-campo span::after {
+    content: ": ";
+}
+
+.orcamento-empresa .orcamento-campo p {
+    display: inline;
+    color: #0f172a;
+}
+
+.orcamento-objeto {
+    padding: 0 8px;
+}
+
+.orcamento-objeto p {
+    margin-top: 8px;
+}
+
+.orcamento-lista {
+    display: flex;
+    flex-direction: column;
+}
+
+.orcamento-item {
+    display: grid;
+    grid-template-columns:
+        minmax(0, 1fr) minmax(0, 110px) minmax(0, 120px) minmax(0, 120px);
+    align-items: start;
+    gap: 16px;
+    padding: 16px 8px;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.orcamento-item-descricao {
+    min-width: 0;
+}
+
+.orcamento-item-descricao>*+* {
+    margin-top: 6px;
+}
+
+.orcamento-item-subtotal {
+    min-width: 0;
+    text-align: right;
+}
+
+.orcamento-financeiro {
+    padding: 0 8px;
+}
+
+.orcamento-linha-financeira {
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 8px 0;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.orcamento-total {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 16px;
+    padding: 16px;
+    background: #eef2f7;
+    border-radius: 6px;
+    font-weight: 700;
+}
+
+.orcamento-total strong {
+    font-size: 22px;
+}
+
+.orcamento-assinatura {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+    margin: 64px auto 12px;
+    text-align: center;
+}
+
+.orcamento-assinatura span {
+    font-size: 12px;
+}
+
+.orcamento-linha-assinatura {
+    width: 100%;
+    max-width: 340px;
+    border-top: 1px solid #334155;
+    margin-bottom: 8px;
+}
+
+/* Responsividade */
+
+@media (max-width: 640px) {
+
+    #titulo-previa-orcamento {
+        text-align: center;
+    }
+
+    .orcamento-documento {
+        padding: 20px;
+        font-size: 13px;
+    }
+
+    .orcamento-documento h2 {
+        font-size: 19px;
+    }
+
+    .orcamento-cabecalho {
+        gap: 12px;
+        padding-bottom: 18px;
+    }
+
+    .orcamento-logo {
+        width: 65px;
+        height: 65px;
+    }
+
+    .orcamento-identificacao {
+        padding: 24px 0;
+    }
+
+    .orcamento-secao {
+        margin-bottom: 20px;
+    }
+
+    .orcamento-grade {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 12px;
+    }
+
+    /* Organização dos produtos e serviços */
+
+    .orcamento-item {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+        padding: 12px 8px;
+    }
+
+    .orcamento-item-descricao {
+        grid-column: 1 / -1;
+    }
+
+    .orcamento-item>.orcamento-campo:nth-child(3) {
+        text-align: right;
+    }
+
+    .orcamento-item-subtotal {
+        grid-column: 1 / -1;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 8px;
+        padding: 10px 12px;
+        background: #f1f5f9;
+        border-radius: 5px;
+    }
+
+    .orcamento-item-subtotal span {
+        font-weight: 600;
+    }
+
+    .orcamento-item-subtotal strong {
+        margin-left: auto;
+    }
+
+    /* Resumo financeiro */
+
+    .orcamento-linha-financeira strong {
+        margin-left: auto;
+        text-align: right;
+    }
+
+    .orcamento-total {
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+        gap: 6px;
+        padding: 18px 12px;
+    }
+
+    .orcamento-total strong {
+        font-size: 24px;
+    }
+
+    /* Assinatura */
+
+    .orcamento-assinatura {
+        margin-top: 44px;
+    }
+}
+
+/* Dispositivos com telas menores */
+
+@media (max-width: 360px) {
+
+    .orcamento-documento {
+        padding: 14px;
+    }
+
+    .orcamento-logo {
+        width: 52px;
+        height: 52px;
+    }
+
+    .orcamento-documento h2 {
+        font-size: 17px;
+    }
+}
