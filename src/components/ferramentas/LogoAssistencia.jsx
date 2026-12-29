@@ -8,7 +8,7 @@ const FORMATOS_PERMITIDOS = [
     "image/jpeg",
 ];
 
-export default function LogoAssistencia({ logo, setLogo }) {
+export default function LogoAssistencia({ logo, setLogo, titulo = "Logomarca da assistência técnica (opcional)" }) {
     const [erro, setErro] = useState("");
     const [carregando, setCarregando] = useState(false);
 
@@ -73,7 +73,7 @@ export default function LogoAssistencia({ logo, setLogo }) {
         <fieldset className="rounded-xl border border-white/10 bg-[#141219] p-6">
             <legend className="flex items-center gap-3 px-2 font-semibold text-violet-400">
                 <ImagePlus size={22} aria-hidden="true" />
-                Logomarca da assistência técnica (opcional)
+                {titulo}
             </legend>
 
             <div className="flex flex-col gap-4">

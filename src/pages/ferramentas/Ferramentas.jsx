@@ -25,8 +25,10 @@ const ferramentas = [
     {
         id: 3,
         titulo: "Gerador de Orçamentos",
-        descricao: "Crie orçamentos personalizados para seus clientes.",
-        icone: Receipt
+        descricao: "Crie orçamentos profissionais de produtos e serviços em PDF, com sua logomarca e condições comerciais.",
+        icone: Receipt,
+        href: "ferramentas/gerador-orcamento.html",
+        textoLink: "Gerar orçamento"
     },
     {
         id: 4,
@@ -50,13 +52,14 @@ export default function Ferramentas() {
                 <h1 className="mb-6 font-semibold">
                     Ferramentas gratuitas para
                     <span className="text-[#b995f3]">
-                        {" "}técnicos de informática.
+                        {" "}profissionais e empresas.
                     </span>
                 </h1>
 
                 <p className="leading-relaxed text-[#a29daf]">
-                    Recursos gratuitos desenvolvidos para técnicos
-                    de informática e profissionais de tecnologia.
+                    Crie ordens de serviço, laudos técnicos
+                    e orçamentos profissionais em PDF,
+                    gratuitamente e sem cadastro.
                 </p>
 
             </div>

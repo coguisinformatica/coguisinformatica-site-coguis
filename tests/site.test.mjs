@@ -153,7 +153,7 @@ test("production HTML exposes content and consistent SEO without JavaScript", as
   const site = JSON.parse(readFileSync("src/content/site.json", "utf8"));
   const xml = readFileSync("dist/sitemap.xml", "utf8");
   const urls = [...xml.matchAll(/<loc>(.*?)<\/loc>/g)].map((m) => m[1]);
-  assert.equal(urls.length, 9);
+  assert.equal(urls.length, 10);
   assert.ok(
     urls.includes(site.url + "ferramentas/index.html")
   );
@@ -167,6 +167,12 @@ test("production HTML exposes content and consistent SEO without JavaScript", as
   assert.ok(
     urls.includes(
       site.url + "ferramentas/gerador-laudo-tecnico.html"
+    )
+  );
+
+  assert.ok(
+    urls.includes(
+      site.url + "ferramentas/gerador-orcamento.html"
     )
   );
 
@@ -1155,6 +1161,494 @@ test("technical report protects data when JavaScript is unavailable", async () =
       0
 
     );
+
+    await pagina.getByText(
+      "Para utilizar o gerador, habilite o JavaScript no navegador.",
+      { exact: true }
+    ).waitFor();
+
+  } finally {
+
+    await contexto.close();
+
+  }
+
+});
+
+// Auxiliar para preencher os dados obrigatórios
+
+async function preencherOrcamentoTeste(pagina) {
+
+  await pagina.locator("#form-orcamento").waitFor();
+
+  await pagina.locator("#empresa-nome")
+    .fill("Empresa Teste");
+
+  await pagina.locator("#cliente-nome")
+    .fill("Cliente Teste");
+
+  await pagina.locator("#orcamento-numeroOrcamento")
+    .fill("TESTE-001");
+
+  await pagina.locator("#orcamento-dataEmissao")
+    .fill("2026-12-29");
+
+  await pagina.locator("#orcamento-titulo")
+    .fill("Instalação de rede");
+
+}
+
+
+// Teste 1: validação, cálculos e geração do PDF
+
+test("budget generator validates data and downloads PDF", async () => {
+
+  await page.setViewportSize({
+    width: 1440,
+    height: 900
+  });
+
+  await page.goto(
+    origin + "/ferramentas/index.html"
+  );
+
+  await page.getByRole("link", {
+    name: /Gerar orçamento/
+  }).click();
+
+  assert.equal(
+    page.url(),
+    origin + "/ferramentas/gerador-orcamento.html"
+  );
+
+  const formulario = page.locator("#form-orcamento");
+
+  await formulario.waitFor();
+
+  // Verifica o formulário vazio
+
+  assert.equal(
+    await formulario.evaluate(
+      (form) => form.checkValidity()
+    ),
+    false
+  );
+
+  await preencherOrcamentoTeste(page);
+
+  const botaoPrevia = page.getByRole("button", {
+    name: "Pré-visualizar orçamento",
+    exact: true
+  });
+
+  // Testa um orçamento sem itens
+
+  await botaoPrevia.click();
+
+  await page.getByRole("alert").filter({
+    hasText: "Adicione pelo menos um produto ou serviço"
+  }).waitFor();
+
+  // Adiciona um serviço
+
+  await page.getByRole("button", {
+    name: "Adicionar serviço",
+    exact: true
+  }).click();
+
+  const nomeServico = page.getByLabel(
+    /Nome do serviço/
+  );
+
+  await nomeServico.fill("Consultoria técnica");
+
+  const servico = nomeServico.locator(
+    "xpath=ancestor::fieldset[1]"
+  );
+
+  await servico.getByLabel(/Quantidade/)
+    .fill("2,5");
+
+  await servico.getByLabel(/Valor unitário/)
+    .fill("120,00");
+
+  // Adiciona um produto
+
+  await page.getByRole("button", {
+    name: "Adicionar produto",
+    exact: true
+  }).click();
+
+  const nomeProduto = page.getByLabel(
+    /Nome do produto ou material/
+  );
+
+  await nomeProduto.fill("Cabo de rede");
+
+  const produto = nomeProduto.locator(
+    "xpath=ancestor::fieldset[1]"
+  );
+
+  await produto.getByLabel(/Quantidade/)
+    .fill("25,5");
+
+  await produto.getByLabel(/Valor unitário/)
+    .fill("3,80");
+
+  // Despesas adicionais
+
+  await page.locator("#orcamento-despesas-adicionais")
+    .fill("30,00");
+
+  // Testa desconto inválido
+
+  await page.locator("#orcamento-desconto")
+    .fill("400,00");
+
+  await botaoPrevia.click();
+
+  await page.getByRole("alert").filter({
+    hasText: "O desconto não pode ultrapassar o subtotal"
+  }).waitFor();
+
+  // Corrige o desconto
+
+  await page.locator("#orcamento-desconto")
+    .fill("20,00");
+
+  // Testa a validade da proposta
+
+  await page.locator("#orcamento-dataValidade")
+    .fill("2026-12-28");
+
+  await botaoPrevia.click();
+
+  await page.getByRole("alert").filter({
+    hasText: "A validade da proposta não pode ser anterior"
+  }).waitFor();
+
+  // Corrige a validade
+
+  await page.locator("#orcamento-dataValidade")
+    .fill("2027-01-10");
+
+  // Gera a pré-visualização
+
+  await botaoPrevia.click();
+
+  const previa = page.locator(".orcamento-documento");
+
+  await previa.waitFor();
+
+  const conteudo = await previa.innerText();
+
+  assert.ok(conteudo.includes("Empresa Teste"));
+  assert.ok(conteudo.includes("Cliente Teste"));
+  assert.ok(conteudo.includes("Consultoria técnica"));
+  assert.ok(conteudo.includes("Cabo de rede"));
+
+  // Confere o valor final
+
+  assert.match(
+    await previa.locator(".orcamento-total").innerText(),
+    /R\$\s*406,90/
+  );
+
+  // Baixa o PDF
+
+  const [download] = await Promise.all([
+
+    page.waitForEvent("download"),
+
+    page.getByRole("button", {
+      name: "Baixar PDF",
+      exact: true
+    }).click()
+
+  ]);
+
+  assert.equal(
+    download.suggestedFilename(),
+    "orcamento-TESTE-001.pdf"
+  );
+
+  assert.equal(await download.failure(), null);
+
+  // Verifica se o arquivo é realmente um PDF
+
+  const { readFileSync } = await import("node:fs");
+
+  const arquivo = readFileSync(
+    await download.path()
+  );
+
+  assert.equal(
+    arquivo.subarray(0, 5).toString(),
+    "%PDF-"
+  );
+
+  assert.ok(arquivo.length > 100);
+
+});
+
+test("budget generator works on mobile and handles long texts", async () => {
+
+  await page.setViewportSize({
+    width: 390,
+    height: 844
+  });
+
+  await page.goto(
+    origin + "/ferramentas/gerador-orcamento.html"
+  );
+
+  await preencherOrcamentoTeste(page);
+
+  // Cria um texto com exatamente 2000 caracteres
+
+  const textoExtenso = (
+    "Descrição detalhada das especificações e condições do orçamento. "
+  ).repeat(100).slice(0, 2000);
+
+  await page.locator("#orcamento-descricao")
+    .fill(textoExtenso);
+
+  await page.locator("#condicoes-observacoes")
+    .fill(textoExtenso);
+
+  // Adiciona um serviço
+
+  await page.getByRole("button", {
+    name: "Adicionar serviço",
+    exact: true
+  }).click();
+
+  const nomeServico = page.getByLabel(
+    /Nome do serviço/
+  );
+
+  await nomeServico.fill("Serviço extenso");
+
+  const servico = nomeServico.locator(
+    "xpath=ancestor::fieldset[1]"
+  );
+
+  await servico.getByLabel(
+    /Descrição detalhada do serviço/
+  ).fill(textoExtenso);
+
+  await servico.getByLabel(/Quantidade/)
+    .fill("2,5");
+
+  await servico.getByLabel(/Valor unitário/)
+    .fill("120,00");
+
+  // Adiciona um produto
+
+  await page.getByRole("button", {
+    name: "Adicionar produto",
+    exact: true
+  }).click();
+
+  const nomeProduto = page.getByLabel(
+    /Nome do produto ou material/
+  );
+
+  await nomeProduto.fill("Material de instalação");
+
+  const produto = nomeProduto.locator(
+    "xpath=ancestor::fieldset[1]"
+  );
+
+  await produto.getByLabel(
+    /Especificações do produto/
+  ).fill(textoExtenso);
+
+  await produto.getByLabel(/Quantidade/)
+    .fill("25,5");
+
+  await produto.getByLabel(/Valor unitário/)
+    .fill("3,80");
+
+  // Testa unidade personalizada
+
+  await produto.getByLabel(/Unidade de medida/)
+    .selectOption({ label: "Personalizada" });
+
+  await produto.getByLabel(
+    /Informe a unidade personalizada/
+  ).fill("metro linear");
+
+  // Verifica o contador de caracteres
+
+  await produto.getByText(
+    /2000\s*\/\s*2000 caracteres/
+  ).waitFor();
+
+  // Verifica a responsividade
+
+  async function verificarResponsividade() {
+
+    for (const largura of [320, 375, 390, 768, 1440]) {
+
+      await page.setViewportSize({
+        width: largura,
+        height: 900
+      });
+
+      const medidas = await page.evaluate(() => ({
+
+        viewport: document.documentElement.clientWidth,
+        conteudo: document.documentElement.scrollWidth
+
+      }));
+
+      assert.ok(
+
+        medidas.conteudo <= medidas.viewport + 1,
+
+        `Overflow horizontal em ${largura}px`
+
+      );
+    }
+  }
+
+  // Testa o formulário preenchido
+
+  await verificarResponsividade();
+
+  // Gera a pré-visualização pelo celular
+
+  await page.setViewportSize({
+    width: 390,
+    height: 844
+  });
+
+  await page.getByRole("button", {
+    name: "Pré-visualizar orçamento",
+    exact: true
+  }).click();
+
+  const previa = page.locator(".orcamento-documento");
+
+  await previa.waitFor();
+
+  // Confere a preservação das descrições
+
+  const descricoes = await previa
+    .locator(".orcamento-item-descricao")
+    .allTextContents();
+
+  assert.equal(descricoes.length, 2);
+
+  for (const descricao of descricoes) {
+
+    assert.ok(
+      descricao.includes(textoExtenso)
+    );
+
+  }
+
+  assert.ok(
+    (await previa.innerText()).includes("metro linear")
+  );
+
+  // Testa a responsividade da pré-visualização
+
+  await verificarResponsividade();
+
+  // Gera um PDF extenso pelo celular
+
+  await page.setViewportSize({
+    width: 390,
+    height: 844
+  });
+
+  const [download] = await Promise.all([
+
+    page.waitForEvent("download"),
+
+    page.getByRole("button", {
+      name: "Baixar PDF",
+      exact: true
+    }).click()
+
+  ]);
+
+  assert.equal(await download.failure(), null);
+
+  const { readFileSync } = await import("node:fs");
+
+  const arquivo = readFileSync(
+    await download.path()
+  );
+
+  assert.equal(
+    arquivo.subarray(0, 5).toString(),
+    "%PDF-"
+  );
+
+  // Verifica se o PDF possui múltiplas páginas
+
+  const paginas = [
+
+    ...arquivo.toString("latin1")
+      .matchAll(/\/Type\s*\/Page\b/g)
+
+  ].length;
+
+  assert.ok(
+    paginas > 1,
+    "O orçamento extenso deve possuir várias páginas."
+  );
+
+});
+
+test("budget generator protects data when JavaScript is unavailable", async () => {
+
+  const caminho =
+    "/ferramentas/gerador-orcamento.html";
+
+  const resposta = await fetch(origin + caminho);
+
+  const html = await resposta.text();
+
+  assert.equal(resposta.status, 200);
+
+  // Verifica a ausência do Google Analytics no HTML
+
+  assert.doesNotMatch(
+    html,
+    /googletagmanager\.com\/gtag\/js/
+  );
+
+  // Simula um navegador com JavaScript desabilitado
+
+  const contexto = await browser.newContext({
+    javaScriptEnabled: false
+  });
+
+  try {
+
+    const pagina = await contexto.newPage();
+
+    await pagina.goto(origin + caminho);
+
+    await pagina.getByRole("heading", {
+      name: "Gerador de Orçamentos",
+      exact: true
+    }).waitFor();
+
+    // O formulário não deve aparecer sem JavaScript
+
+    assert.equal(
+
+      await pagina.locator("#form-orcamento").count(),
+
+      0
+    );
+
+    // Verifica a mensagem de orientação
 
     await pagina.getByText(
       "Para utilizar o gerador, habilite o JavaScript no navegador.",
