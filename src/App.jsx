@@ -22,6 +22,7 @@ import site from "./content/site.json";
 import { imageAttributes, optimizeArticleImages } from "./images.js";
 import Ferramentas from "./pages/ferramentas/Ferramentas.jsx";
 import GeradorOrdemServico from "./pages/ferramentas/GeradorOrdemServico.jsx";
+import GeradorLaudoTecnico from "./pages/ferramentas/GeradorLaudoTecnico.jsx";
 
 const base = import.meta.env.BASE_URL;
 const asset = (path) => `${base}${path}`;
@@ -671,8 +672,10 @@ export default function App({
     path === "ferramentas";
   const isGeradorOS =
     path === "ferramentas/gerador-ordem-servico.html";
+  const isGeradorLaudo =
+    path === "ferramentas/gerador-laudo-tecnico.html";
   const isAreaFerramentas =
-    isFerramentas || isGeradorOS;
+    isFerramentas || isGeradorOS || isGeradorLaudo;
   const article = path.includes("blog/artigos/")
     ? articles.find((a) => a.slug === slug)
     : null;
@@ -686,6 +689,8 @@ export default function App({
 
         {isGeradorOS ? (
           <GeradorOrdemServico />
+        ) : isGeradorLaudo ? (
+          <GeradorLaudoTecnico />
         ) : isFerramentas ? (
           <Ferramentas />
         ) : article ? (

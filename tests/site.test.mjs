@@ -153,7 +153,7 @@ test("production HTML exposes content and consistent SEO without JavaScript", as
   const site = JSON.parse(readFileSync("src/content/site.json", "utf8"));
   const xml = readFileSync("dist/sitemap.xml", "utf8");
   const urls = [...xml.matchAll(/<loc>(.*?)<\/loc>/g)].map((m) => m[1]);
-  assert.equal(urls.length, 8);
+  assert.equal(urls.length, 9);
   assert.ok(
     urls.includes(site.url + "ferramentas/index.html")
   );
@@ -163,6 +163,13 @@ test("production HTML exposes content and consistent SEO without JavaScript", as
       site.url + "ferramentas/gerador-ordem-servico.html"
     )
   );
+
+  assert.ok(
+    urls.includes(
+      site.url + "ferramentas/gerador-laudo-tecnico.html"
+    )
+  );
+
   assert.equal(new Set(urls).size, urls.length);
   assert.ok(
     readFileSync("dist/robots.txt", "utf8").includes(
@@ -779,6 +786,385 @@ test("service order protects data when JavaScript is unavailable", async () => {
   } finally {
 
     await contexto.close();
+  }
+
+});
+
+// Auxiliar para preencher os dados obrigatórios do laudo
+
+async function preencherLaudoTeste(pagina) {
+
+  await pagina.locator("#form-laudo-tecnico").waitFor();
+
+  await pagina.locator("#assistencia-nome")
+    .fill("Coguis Informática");
+
+  await pagina.locator("#cliente-nome")
+    .fill("Cliente Teste");
+
+  await pagina.locator("#equipamento-tipo")
+    .selectOption("Notebook");
+
+  await pagina.locator("#laudo-numeroLaudo")
+    .fill("TESTE-001");
+
+  await pagina.locator("#laudo-dataLaudo")
+    .fill("2026-12-29");
+
+  await pagina.locator("#laudo-responsavelTecnico")
+    .fill("Técnico Teste");
+
+  await pagina.locator("#avaliacao-problemaRelatado")
+    .fill("Equipamento não inicializa.");
+
+  await pagina.locator("#avaliacao-testesRealizados")
+    .fill("Testes de armazenamento e memória.");
+
+  await pagina.locator("#avaliacao-diagnostico")
+    .fill("Falha identificada no armazenamento.");
+
+  await pagina.locator("#avaliacao-conclusao")
+    .fill("Recomendada a substituição do SSD.");
+
+}
+
+
+// Teste 1: validação e geração do PDF
+
+test("technical report generator validates data and downloads PDF", async () => {
+
+  await page.setViewportSize({
+    width: 1440,
+    height: 900
+  });
+
+  await page.goto(
+    origin + "/ferramentas/index.html"
+  );
+
+  await page.getByRole("link", {
+    name: /Gerar laudo técnico/
+  }).click();
+
+  assert.equal(
+    page.url(),
+    origin + "/ferramentas/gerador-laudo-tecnico.html"
+  );
+
+  const formulario = page.locator("#form-laudo-tecnico");
+
+  await formulario.waitFor();
+
+  // Verifica o formulário vazio
+
+  assert.equal(
+    await formulario.evaluate((form) => form.checkValidity()),
+    false
+  );
+
+  await preencherLaudoTeste(page);
+
+  // Testa um campo obrigatório preenchido apenas com espaços
+
+  await page.locator("#cliente-nome").fill("   ");
+
+  const botaoPrevia = page.getByRole("button", {
+    name: "Pré-visualizar laudo técnico",
+    exact: true
+  });
+
+  await botaoPrevia.click();
+
+  await page.getByRole("alert").filter({
+    hasText: "Preencha o campo: Nome do cliente."
+  }).waitFor();
+
+  await page.locator("#cliente-nome").fill("Cliente Teste");
+
+  // Testa um ano inválido
+
+  await page.locator("#laudo-dataLaudo")
+    .fill("0026-12-29");
+
+  await botaoPrevia.click();
+
+  await page.getByRole("alert").filter({
+    hasText: "Informe um ano de emissão válido."
+  }).waitFor();
+
+  // Corrige a data
+
+  await page.locator("#laudo-dataLaudo")
+    .fill("2026-12-29");
+
+  // Cria uma imagem de teste localmente
+
+  const imagemBase64 = await page.evaluate(() => {
+
+    const canvas = document.createElement("canvas");
+
+    canvas.width = 40;
+    canvas.height = 40;
+
+    const contexto = canvas.getContext("2d");
+
+    contexto.fillStyle = "#9464e8";
+    contexto.fillRect(0, 0, 40, 40);
+
+    return canvas.toDataURL("image/png").split(",")[1];
+
+  });
+
+  await page.locator("#logo-assistencia").setInputFiles({
+
+    name: "logo-teste.png",
+    mimeType: "image/png",
+    buffer: Buffer.from(imagemBase64, "base64")
+
+  });
+
+  await page.getByAltText(
+    "Pré-visualização da logomarca",
+    { exact: true }
+  ).waitFor();
+
+  // Gera a pré-visualização
+
+  await botaoPrevia.click();
+
+  const previa = page.locator(".laudo-documento");
+
+  await previa.waitFor();
+
+  const conteudo = await previa.innerText();
+
+  assert.ok(conteudo.includes("Cliente Teste"));
+  assert.ok(conteudo.includes("Notebook"));
+  assert.ok(conteudo.includes("29/12/2026"));
+  assert.ok(conteudo.includes("Técnico Teste"));
+  assert.ok(conteudo.includes("Falha identificada no armazenamento."));
+
+  assert.equal(
+    await previa.locator("img").count(),
+    1
+  );
+
+  // Baixa o PDF
+
+  const [download] = await Promise.all([
+
+    page.waitForEvent("download"),
+
+    page.getByRole("button", {
+      name: "Baixar PDF",
+      exact: true
+    }).click()
+
+  ]);
+
+  assert.equal(
+    download.suggestedFilename(),
+    "laudo-tecnico-TESTE-001.pdf"
+  );
+
+  assert.equal(await download.failure(), null);
+
+  const { readFileSync } = await import("node:fs");
+
+  const arquivo = readFileSync(await download.path());
+
+  assert.equal(
+    arquivo.subarray(0, 5).toString(),
+    "%PDF-"
+  );
+
+  assert.ok(arquivo.length > 100);
+
+});
+
+
+// Teste 2: responsividade e textos extensos
+
+test("technical report generator works on mobile and handles long texts", async () => {
+
+  await page.setViewportSize({
+    width: 390,
+    height: 844
+  });
+
+  await page.goto(
+    origin + "/ferramentas/gerador-laudo-tecnico.html"
+  );
+
+  await preencherLaudoTeste(page);
+
+  const textoExtenso = (
+    "Foram realizados testes técnicos no equipamento. "
+  ).repeat(100).slice(0, 2000);
+
+  const camposExtensos = [
+    "problemaRelatado",
+    "condicaoEquipamento",
+    "testesRealizados",
+    "diagnostico",
+    "conclusao",
+    "recomendacoes",
+    "observacoes"
+  ];
+
+  // Preenche os campos com textos extensos
+
+  for (const campo of camposExtensos) {
+
+    await page.locator(`#avaliacao-${campo}`)
+      .fill(textoExtenso);
+
+  }
+
+  // Verifica o contador de caracteres
+
+  assert.match(
+
+    await page.locator(
+      "#avaliacao-diagnostico-contagem"
+    ).innerText(),
+
+    /2000\s*\/\s*2000 caracteres/
+
+  );
+
+  // Abre a pré-visualização
+
+  await page.getByRole("button", {
+    name: "Pré-visualizar laudo técnico",
+    exact: true
+  }).click();
+
+  await page.locator(".laudo-documento").waitFor();
+
+  // Testa diferentes tamanhos de tela
+
+  for (const largura of [360, 390, 768, 1440]) {
+
+    await page.setViewportSize({
+      width: largura,
+      height: 900
+    });
+
+    const medidas = await page.evaluate(() => ({
+
+      viewport: document.documentElement.clientWidth,
+      conteudo: document.documentElement.scrollWidth
+
+    }));
+
+    assert.ok(
+      medidas.conteudo <= medidas.viewport + 1,
+      `Overflow horizontal em ${largura}px`
+    );
+
+  }
+
+  // Gera um PDF extenso pelo celular
+
+  await page.setViewportSize({
+    width: 390,
+    height: 844
+  });
+
+  const [download] = await Promise.all([
+
+    page.waitForEvent("download"),
+
+    page.getByRole("button", {
+      name: "Baixar PDF",
+      exact: true
+    }).click()
+
+  ]);
+
+  assert.equal(await download.failure(), null);
+
+  const { readFileSync } = await import("node:fs");
+
+  const arquivo = readFileSync(await download.path());
+
+  assert.equal(
+    arquivo.subarray(0, 5).toString(),
+    "%PDF-"
+  );
+
+  // Verifica se o PDF contém várias páginas
+
+  const paginas = [
+    ...arquivo.toString("latin1")
+      .matchAll(/\/Type\s*\/Page\b/g)
+  ].length;
+
+  assert.ok(
+    paginas > 1,
+    "O laudo extenso deve possuir várias páginas."
+  );
+
+});
+
+
+// Teste 3: privacidade sem JavaScript
+
+test("technical report protects data when JavaScript is unavailable", async () => {
+
+  const caminho =
+    "/ferramentas/gerador-laudo-tecnico.html";
+
+  const resposta = await fetch(origin + caminho);
+
+  const html = await resposta.text();
+
+  assert.equal(resposta.status, 200);
+
+  // Verifica ausência do Google Analytics
+
+  assert.doesNotMatch(
+    html,
+    /googletagmanager\.com\/gtag\/js/
+  );
+
+  const contexto = await browser.newContext({
+    javaScriptEnabled: false
+  });
+
+  try {
+
+    const pagina = await contexto.newPage();
+
+    await pagina.goto(origin + caminho);
+
+    await pagina.getByRole("heading", {
+      name: "Gerador de Laudos Técnicos",
+      exact: true
+    }).waitFor();
+
+    // O formulário não deve aparecer sem JavaScript
+
+    assert.equal(
+
+      await pagina.locator(
+        "#form-laudo-tecnico"
+      ).count(),
+
+      0
+
+    );
+
+    await pagina.getByText(
+      "Para utilizar o gerador, habilite o JavaScript no navegador.",
+      { exact: true }
+    ).waitFor();
+
+  } finally {
+
+    await contexto.close();
+
   }
 
 });
