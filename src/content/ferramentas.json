@@ -3,7 +3,7 @@
         "path": "ferramentas/index.html",
         "name": "Ferramentas",
         "title": "Ferramentas Gratuitas para Técnicos de Informática | Coguis",
-        "description": "Crie ordens de serviço em PDF gratuitamente e sem cadastro. Conheça as ferramentas da Coguis para técnicos de informática e assistências técnicas.",
+        "description": "Crie ordens de serviço e laudos técnicos em PDF gratuitamente e sem cadastro. Conheça as ferramentas da Coguis para técnicos de informática e assistências técnicas.",
         "indexable": true
     },
     {
@@ -11,6 +11,14 @@
         "name": "Gerador de Ordem de Serviço",
         "title": "Gerador de Ordem de Serviço Gratuito em PDF | Coguis",
         "description": "Gere ordens de serviço para assistência técnica em PDF. Personalize com sua logomarca, dados do cliente, equipamentos, serviços e peças, sem cadastro.",
+        "indexable": true,
+        "analytics": false
+    },
+    {
+        "path": "ferramentas/gerador-laudo-tecnico.html",
+        "name": "Gerador de Laudos Técnicos",
+        "title": "Gerador de Laudos Técnicos Gratuito em PDF | Coguis",
+        "description": "Crie laudos técnicos de informática gratuitamente em PDF. Personalize com sua logomarca, diagnósticos, testes, conclusões e recomendações, sem cadastro.",
         "indexable": true,
         "analytics": false
     }

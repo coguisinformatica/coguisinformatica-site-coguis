@@ -4,7 +4,8 @@ export default function SecaoFormulario({
     prefixo,
     campos,
     valores,
-    onChange
+    onChange,
+    mostrarContagem = false
 }) {
 
     const estiloCampo = `
@@ -75,16 +76,33 @@ export default function SecaoFormulario({
 
                             ) : campo.type === "textarea" ? (
 
-                                <textarea
-                                    id={id}
-                                    name={campo.name}
-                                    required={campo.required}
-                                    value={valores[campo.name]}
-                                    onChange={onChange}
-                                    rows={campo.rows || 4}
-                                    maxLength={2000}
-                                    className={`${estiloCampo} resize-y`}
-                                />
+                                    <>
+                                        <textarea
+                                            id={id}
+                                            name={campo.name}
+                                            required={campo.required}
+                                            value={valores[campo.name]}
+                                            onChange={onChange}
+                                            rows={campo.rows || 4}
+                                            maxLength={2000}
+                                            aria-describedby={
+                                                mostrarContagem ? `${id}-contagem` : undefined
+                                            }
+                                            className={`${estiloCampo} resize-y`}
+                                        />
+
+                                        {mostrarContagem && (
+                                            <p
+                                                id={`${id}-contagem`}
+                                                className={`text-right text-xs ${valores[campo.name]?.length >= 2000
+                                                        ? "text-amber-400"
+                                                        : "text-white/50"
+                                                    }`}
+                                            >
+                                                {valores[campo.name]?.length ?? 0} / 2000 caracteres
+                                            </p>
+                                        )}
+                                    </>
 
                             ) : (
 

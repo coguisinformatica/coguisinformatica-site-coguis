@@ -11,13 +11,16 @@ const ferramentas = [
         titulo: "Gerador de Ordens de Serviço",
         descricao: "Crie ordens de serviço profissionais para seus atendimentos.",
         icone: ClipboardList,
-        href: "ferramentas/gerador-ordem-servico.html"
+        href: "ferramentas/gerador-ordem-servico.html",
+        textoLink: "Gerar ordem de serviço"
     },
     {
         id: 2,
         titulo: "Gerador de Laudos Técnicos",
-        descricao: "Documente diagnósticos, testes e soluções realizadas.",
-        icone: FileText
+        descricao: "Documente diagnósticos, testes, conclusões e recomendações em PDF.",
+        icone: FileText,
+        href: "ferramentas/gerador-laudo-tecnico.html",
+        textoLink: "Gerar laudo técnico"
     },
     {
         id: 3,
@@ -92,7 +95,7 @@ export default function Ferramentas() {
                                     href={`${base}${ferramenta.href}`}
                                     className="text-link mt-5 text-violet-300"
                                 >
-                                    Gerar ordem de serviço →
+                                    {ferramenta.textoLink} →
                                 </a>
 
                             ) : (
