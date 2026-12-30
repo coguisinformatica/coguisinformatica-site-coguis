@@ -2,7 +2,20 @@ import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { chromium } from "@playwright/test";
 import { spawn } from "node:child_process";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
+
+const articles = JSON.parse(
+  readFileSync("src/content/articles.json", "utf8"),
+);
+
+const categories = JSON.parse(
+  readFileSync("src/content/categories.json", "utf8"),
+);
+
+const ferramentas = JSON.parse(
+  readFileSync("src/content/ferramentas.json", "utf8"),
+);
+
 let server, browser, page;
 const origin =
   "http://127.0.0.1:4174" +
@@ -60,17 +73,14 @@ test("all public pages render without broken loaded resources or runtime errors"
     "/",
     "/ferramentas/index.html",
     "/blog/index.html",
-    "/blog/artigos/notebook-esquentando.html",
-    "/blog/artigos/o-que-e-presenca-digital.html",
-    ...[
-      "manutencao",
-      "presenca-digital",
-      "dicas",
-      "seguranca",
-      "tecnologia-explicada",
-      "bastidores-do-coguis",
-      "meu-site-de-estudos",
-    ].map((c) => `/blog/categorias/${c}.html`),
+
+    ...articles.map(
+      (article) => `/blog/artigos/${article.slug}.html`,
+    ),
+
+    ...categories.map(
+      ([slug]) => `/blog/categorias/${slug}.html`,
+    ),
   ];
   for (const path of paths) {
     assert.equal((await page.goto(origin + path)).status(), 200);
@@ -133,48 +143,119 @@ test("mobile navigation, FAQ and responsive layout work", async () => {
     ).includes("wa.me/5511960281070"),
   );
 });
+
 test("blog search and category empty states work, articles retain full text", async () => {
   await page.goto(origin + "/blog/index.html");
-  assert.equal(await page.locator(".article-card").count(), 2);
-  await page.getByRole("searchbox").fill("notebook");
-  assert.equal(await page.locator(".article-card").count(), 1);
+
+  // Valida a quantidade total de artigos
+  assert.equal(
+    await page.locator(".article-card").count(),
+    articles.length,
+  );
+
+  // Valida a pesquisa por notebook
+  const searchTerm = "notebook";
+
+  const expectedResults = articles.filter((article) =>
+    `${article.title} ${article.summary}`
+      .toLowerCase()
+      .includes(searchTerm),
+  );
+
+  assert.ok(expectedResults.length > 0);
+
+  await page.getByRole("searchbox").fill(searchTerm);
+
+  assert.equal(
+    await page.locator(".article-card").count(),
+    expectedResults.length,
+  );
+
+  // Valida pesquisa sem resultados
   await page.getByRole("searchbox").fill("zzzzzz");
   await page.getByText("Nenhum conteúdo encontrado.").waitFor();
-  await page.goto(origin + "/blog/categorias/manutencao.html");
-  assert.equal(await page.locator(".article-card").count(), 1);
-  await page.goto(origin + "/blog/categorias/dicas.html");
-  await page.getByText("Novas ideias estão chegando.").waitFor();
-  await page.goto(origin + "/blog/artigos/notebook-esquentando.html");
-  assert.ok((await page.locator(".prose").innerText()).length > 5000);
+
+  // Valida todas as categorias cadastradas
+  for (const [slug] of categories) {
+    const categoryArticles = articles.filter(
+      (article) => article.category === slug,
+    );
+
+    await page.goto(
+      origin + `/blog/categorias/${slug}.html`,
+    );
+
+    assert.equal(
+      await page.locator(".article-card").count(),
+      categoryArticles.length,
+      `Quantidade incorreta de artigos na categoria: ${slug}`,
+    );
+
+    if (categoryArticles.length === 0) {
+      await page
+        .getByText("Novas ideias estão chegando.")
+        .waitFor();
+    }
+  }
+
+  // Preserva o teste de regressão do artigo original
+  await page.goto(
+    origin + "/blog/artigos/notebook-esquentando.html",
+  );
+
+  assert.ok(
+    (await page.locator(".prose").innerText()).length > 5000,
+  );
 });
+
 
 test("production HTML exposes content and consistent SEO without JavaScript", async () => {
   const { readFileSync, existsSync } = await import("node:fs");
   const site = JSON.parse(readFileSync("src/content/site.json", "utf8"));
   const xml = readFileSync("dist/sitemap.xml", "utf8");
   const urls = [...xml.matchAll(/<loc>(.*?)<\/loc>/g)].map((m) => m[1]);
-  assert.equal(urls.length, 10);
-  assert.ok(
-    urls.includes(site.url + "ferramentas/index.html")
+
+  const expectedUrls = [
+    // Página institucional
+    site.url,
+
+    // Página principal do blog
+    new URL("blog/index.html", site.url).href,
+
+    // Artigos cadastrados
+    ...articles.map((article) =>
+      new URL(
+        `blog/artigos/${article.slug}.html`,
+        site.url,
+      ).href,
+    ),
+
+    // Categorias que possuem artigos
+    ...categories
+      .filter(([slug]) =>
+        articles.some((article) => article.category === slug),
+      )
+      .map(([slug]) =>
+        new URL(
+          `blog/categorias/${slug}.html`,
+          site.url,
+        ).href,
+      ),
+
+    // Ferramentas autorizadas para indexação
+    ...ferramentas
+      .filter((ferramenta) => ferramenta.indexable === true)
+      .map((ferramenta) =>
+        new URL(ferramenta.path, site.url).href,
+      ),
+  ];
+
+  assert.deepEqual(
+    [...urls].sort(),
+    [...expectedUrls].sort(),
+    "O sitemap deve conter exatamente as URLs indexáveis",
   );
 
-  assert.ok(
-    urls.includes(
-      site.url + "ferramentas/gerador-ordem-servico.html"
-    )
-  );
-
-  assert.ok(
-    urls.includes(
-      site.url + "ferramentas/gerador-laudo-tecnico.html"
-    )
-  );
-
-  assert.ok(
-    urls.includes(
-      site.url + "ferramentas/gerador-orcamento.html"
-    )
-  );
 
   assert.equal(new Set(urls).size, urls.length);
   assert.ok(
