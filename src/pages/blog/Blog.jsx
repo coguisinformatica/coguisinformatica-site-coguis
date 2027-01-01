@@ -1,6 +1,6 @@
 
-import React, { useState } from "react";
-import { Sparkles, ArrowRight } from "lucide-react";
+import React, { useState, useRef } from "react";
+import { Sparkles, ArrowRight, X } from "lucide-react";
 
 import articles from "../../content/articles.json";
 import categories from "../../content/categories.json";
@@ -8,19 +8,37 @@ import categories from "../../content/categories.json";
 import Breadcrumbs from "../../components/blog/Breadcrumbs.jsx";
 import ArticleCard from "../../components/blog/ArticleCard.jsx";
 import Eyebrow from "../../components/ui/Eyebrow.jsx";
+import Pagination from "../../components/blog/Pagination.jsx";
 
 import { asset } from "../../utils/paths.js";
+import { filterArticles, paginateArticles } from "../../utils/articles.js";
 
 export default function Blog({ category }) {
     const [query, setQuery] = useState("");
+    const [page, setPage] = useState(1);
 
-    const visible = articles.filter(
-        (a) =>
-            (!category || a.category === category) &&
-            `${a.title} ${a.summary}`.toLowerCase().includes(query.toLowerCase()),
-    );
+    const searchRef = useRef(null);
+
+    const visible = filterArticles(articles, {
+        category,
+        query,
+    });
+
+    const pagination = paginateArticles(visible, page, 6);
 
     const name = categories.find((c) => c[0] === category)?.[1];
+
+    const hasQuery = Boolean(query.trim());
+
+    function handleSearch(value) {
+        setQuery(value);
+        setPage(1);
+    }
+
+    function clearSearch() {
+        handleSearch("");
+        searchRef.current?.focus();
+    }
 
     return (
         <section className="shell section blog-page">
@@ -47,18 +65,36 @@ export default function Blog({ category }) {
                 Encontre um conteúdo
             </label>
 
-            <input
-                id="search"
-                type="search"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="Busque por notebook, presença digital…"
-            />
+            <div className="blog-search">
+                <input
+                    ref={searchRef}
+                    id="search"
+                    type="search"
+                    value={query}
+                    onChange={(e) => handleSearch(e.target.value)}
+                    placeholder="Busque por notebook, presença digital…"
+                />
 
-            <div className="category-tabs">
+                {query.length > 0 && (
+                    <button
+                        type="button"
+                        className="blog-search-clear"
+                        aria-label="Limpar pesquisa"
+                        onClick={clearSearch}
+                    >
+                        <X size={18} aria-hidden="true" />
+                    </button>
+                )}
+            </div>
+
+            <nav
+                className="category-tabs"
+                aria-label="Categorias do blog"
+            >
                 <a
                     className={!category ? "active" : ""}
                     href={asset("blog/index.html")}
+                    aria-current={!category ? "page" : undefined}
                 >
                     Todos
                 </a>
@@ -68,37 +104,69 @@ export default function Blog({ category }) {
                         key={slug}
                         className={category === slug ? "active" : ""}
                         href={asset(`blog/categorias/${slug}.html`)}
+                        aria-current={
+                            category === slug ? "page" : undefined
+                        }
                     >
                         {label}
                     </a>
                 ))}
-            </div>
+            </nav>
+
+            <p
+                className="blog-results-count"
+                role="status"
+                aria-live="polite"
+                aria-atomic="true"
+            >
+                {visible.length === 1
+                    ? "1 artigo encontrado"
+                    : `${visible.length} artigos encontrados`}
+            </p>
 
             <div className="article-grid">
-                {visible.map((a) => (
+                {pagination.items.map((a) => (
                     <ArticleCard key={a.slug} article={a} />
                 ))}
             </div>
 
+            <Pagination
+                pagination={pagination}
+                onPageChange={setPage}
+            />
+
             {!visible.length && (
                 <div className="empty-state">
-                    <Sparkles />
+                    <Sparkles aria-hidden="true" />
 
                     <h2>
-                        {query
+                        {hasQuery
                             ? "Nenhum conteúdo encontrado."
                             : "Novas ideias estão chegando."}
                     </h2>
 
                     <p>
-                        {query
+                        {hasQuery
                             ? "Tente buscar por outro assunto ou limpe sua busca."
                             : "Enquanto isso, explore os artigos já publicados no blog."}
                     </p>
 
-                    <a className="text-link" href={asset("blog/index.html")}>
-                        Ver todos os artigos <ArrowRight size={18} />
-                    </a>
+                    {hasQuery ? (
+                        <button
+                            type="button"
+                            className="text-link blog-reset-search"
+                            onClick={clearSearch}
+                        >
+                            Limpar busca <X size={18} aria-hidden="true" />
+                        </button>
+                    ) : (
+                        <a
+                            className="text-link"
+                            href={asset("blog/index.html")}
+                        >
+                            Ver todos os artigos <ArrowRight size={18} />
+                        </a>
+                    )}
                 </div>
             )}
         </section>

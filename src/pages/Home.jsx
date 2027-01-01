@@ -23,10 +23,13 @@ import { services } from "../content/services.js";
 
 import { imageAttributes } from "../images.js";
 import { asset } from "../utils/paths.js";
+import { getRecentArticles } from "../utils/articles.js";
 
 const whatsapp = site.whatsapp;
 
 export default function Home() {
+    const recentArticles = getRecentArticles(articles, 3);
+
     return (
         <>
             <section className="hero shell" id="inicio">
@@ -240,10 +243,11 @@ export default function Home() {
                 </div>
 
                 <div className="article-grid">
-                    {articles.map((a) => (
+                    {recentArticles.map((a) => (
                         <ArticleCard key={a.slug} article={a} />
                     ))}
                 </div>
+
             </section>
 
             <section className="section shell faq">
