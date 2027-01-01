@@ -144,36 +144,61 @@ test("mobile navigation, FAQ and responsive layout work", async () => {
   );
 });
 
+
 test("blog search and category empty states work, articles retain full text", async () => {
+  const pageSize = 6;
+
+  const normalize = (value) =>
+    String(value ?? "")
+      .normalize("NFD")
+      .replace(/\p{M}/gu, "")
+      .toLowerCase()
+      .trim()
+      .replace(/\s+/g, " ");
+
   await page.goto(origin + "/blog/index.html");
 
-  // Valida a quantidade total de artigos
+  // Valida a quantidade de artigos na primeira página
   assert.equal(
     await page.locator(".article-card").count(),
-    articles.length,
+    Math.min(articles.length, pageSize),
+    "Quantidade incorreta de artigos na primeira página",
   );
 
   // Valida a pesquisa por notebook
   const searchTerm = "notebook";
 
   const expectedResults = articles.filter((article) =>
-    `${article.title} ${article.summary}`
-      .toLowerCase()
-      .includes(searchTerm),
+    normalize(
+      `${article.title} ${article.summary}`,
+    ).includes(normalize(searchTerm)),
   );
 
-  assert.ok(expectedResults.length > 0);
+  assert.ok(
+    expectedResults.length > 0,
+    "A coleção deve possuir artigos relacionados a notebook",
+  );
 
   await page.getByRole("searchbox").fill(searchTerm);
 
   assert.equal(
     await page.locator(".article-card").count(),
-    expectedResults.length,
+    Math.min(expectedResults.length, pageSize),
+    "Quantidade incorreta de resultados na primeira página",
   );
 
   // Valida pesquisa sem resultados
   await page.getByRole("searchbox").fill("zzzzzz");
-  await page.getByText("Nenhum conteúdo encontrado.").waitFor();
+
+  await page
+    .getByText("Nenhum conteúdo encontrado.")
+    .waitFor();
+
+  assert.equal(
+    await page.locator(".article-card").count(),
+    0,
+    "Uma pesquisa sem resultados não deve exibir artigos",
+  );
 
   // Valida todas as categorias cadastradas
   for (const [slug] of categories) {
@@ -187,7 +212,7 @@ test("blog search and category empty states work, articles retain full text", as
 
     assert.equal(
       await page.locator(".article-card").count(),
-      categoryArticles.length,
+      Math.min(categoryArticles.length, pageSize),
       `Quantidade incorreta de artigos na categoria: ${slug}`,
     );
 
@@ -207,6 +232,7 @@ test("blog search and category empty states work, articles retain full text", as
     (await page.locator(".prose").innerText()).length > 5000,
   );
 });
+
 
 
 test("production HTML exposes content and consistent SEO without JavaScript", async () => {
