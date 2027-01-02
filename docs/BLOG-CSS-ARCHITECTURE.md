@@ -2,6 +2,14 @@
 
 > Documento oficial da arquitetura CSS do Blog da Coguis Informática.
 
+> **Status: documentação legada — versão 1.0.**
+>
+> Este documento descreve a arquitetura CSS anterior
+> à migração para React e Tailwind CSS.
+>
+> Para manutenção da aplicação atual, consulte
+> [Arquitetura React](REACT-ARCHITECTURE.md).
+
 ---
 
 # Objetivo
