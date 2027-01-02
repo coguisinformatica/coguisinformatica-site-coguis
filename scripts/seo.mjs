@@ -1,4 +1,9 @@
-import { readFileSync, writeFileSync, readdirSync } from "node:fs";
+import {
+  readFileSync,
+  writeFileSync,
+  readdirSync,
+  mkdirSync,
+} from "node:fs";
 const readJson = (path) => JSON.parse(readFileSync(path, "utf8"));
 const site = readJson("src/content/site.json");
 const articles = readJson("src/content/articles.json");
@@ -74,22 +79,81 @@ const website = {
   inLanguage: "pt-BR",
   publisher: { "@id": absolute("#organization") },
 };
+
+// Garante a existência do diretório dos artigos
+mkdirSync("blog/artigos", { recursive: true });
+
+// Gera os caminhos a partir dos artigos cadastrados
+const articlePaths = articles.map((article) => {
+  if (
+    typeof article.slug !== "string" ||
+    !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(article.slug)
+  ) {
+    throw new Error(`Slug de artigo inválido: ${article.slug}`);
+  }
+
+  return `blog/artigos/${article.slug}.html`;
+});
+
+// Impede artigos com URLs duplicadas
+if (new Set(articlePaths).size !== articlePaths.length) {
+  throw new Error("Existem artigos com slugs duplicados.");
+}
+
+// Consolida os caminhos sem duplicidade
+const pagePaths = [
+  ...new Set([
+    "index.html",
+    ...files("blog"),
+    ...articlePaths,
+    ...files("ferramentas"),
+  ]),
+].sort();
+
 const sitemap = [];
-for (const path of ["index.html", ...files("blog"), ...files("ferramentas"),]) {
+
+for (const path of pagePaths) {
   const home = path === "index.html";
   const ferramenta = ferramentas.find((item) => item.path === path);
   const article = articles.find((a) => path === `blog/artigos/${a.slug}.html`);
   const category = categories.find(
     ([slug]) => path === `blog/categorias/${slug}.html`,
   );
+
+  // Identificação dos tipos de página
   const template = path.startsWith("blog/templates/");
-  const indexable =
-    !template &&
-    (ferramenta
-      ? ferramenta.indexable
-      : (!category || articles.some(
-        (a) => a.category === category[0]
-      )));
+  const articlePage = path.startsWith("blog/artigos/");
+  const categoryPage = path.startsWith("blog/categorias/");
+  const blogHome = path === "blog/index.html";
+
+  // Controle de indexação das páginas
+  const indexable = (() => {
+    // Templates editoriais não devem ser indexados
+    if (template) return false;
+
+    // Página inicial do site e do blog
+    if (home || blogHome) return true;
+
+    // Ferramentas seguem sua configuração individual
+    if (ferramenta) {
+      return ferramenta.indexable === true;
+    }
+
+    // Artigos precisam estar cadastrados no JSON
+    if (articlePage) {
+      return Boolean(article);
+    }
+
+    // Categorias precisam existir e possuir artigos
+    if (categoryPage) {
+      return Boolean(category) &&
+        articles.some((a) => a.category === category[0]);
+    }
+
+    // Páginas desconhecidas não devem ser indexadas
+    return false;
+  })();
+
   const title = ferramenta
     ? ferramenta.title
     : home

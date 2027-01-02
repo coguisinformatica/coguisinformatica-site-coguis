@@ -6,12 +6,14 @@
     "doc": "docs"
   },
   "scripts": {
-    "dev": "vite --host 0.0.0.0",
+    "dev": "vite --host 127.0.0.1",
     "build": "node scripts/images.mjs && node scripts/seo.mjs && vite build && node scripts/prerender.mjs",
-    "preview": "vite preview --host 0.0.0.0",
+    "preview": "vite preview --host 127.0.0.1",
+    "pretest": "npm run build",
     "test": "node --test tests/*.test.mjs",
     "format": "prettier --write src scripts vite.config.js tests",
-    "predev": "node scripts/images.mjs"
+    "predev": "node scripts/images.mjs && node scripts/seo.mjs",
+    "seo": "node scripts/seo.mjs"
   },
   "repository": {
     "type": "git",
